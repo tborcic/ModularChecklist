@@ -1,0 +1,57 @@
+// Checks a checklist: syntax of index.html and the data in a pack.
+//   node test/check.js [--snapshot]                    the example built into index.html
+//   node test/check.js path/to/pack.zip [--snapshot]   a zip, or a folder of the JSON files
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const block = id => {
+  const m = html.match(new RegExp('<script id="' + id + '">([\\s\\S]*?)</script>'));
+  if (!m) { console.error('FAIL: no <script id="' + id + '"> block'); process.exit(1); }
+  return m[1];
+};
+const stop = errors => { console.error("FAIL\n" + errors.join("\n")); process.exit(1); };
+for (const id of ["data", "pack", "app", "editor"]) new vm.Script(block(id)); // syntax
+
+const ctx = vm.createContext({ TextEncoder, TextDecoder, Blob, DecompressionStream });
+vm.runInContext(block("data"), ctx);
+vm.runInContext(block("pack"), ctx);
+const run = code => vm.runInContext(code, ctx);
+
+async function load(source) {
+  if (!source) return run("copy(EXAMPLE_PACK)");
+  if (!fs.statSync(source).isDirectory()) return run("readZip")(new Uint8Array(fs.readFileSync(source)));
+  const files = {};
+  for (const name of run("PACK_FILES")) {
+    const file = path.join(source, name + ".json");
+    if (!fs.existsSync(file)) continue;
+    try { files[name] = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, "")); }
+    catch (e) { throw new Error(name + ".json: " + e.message); }
+  }
+  return files;
+}
+
+(async () => {
+  const args = process.argv.slice(2);
+  const source = args.find(a => !a.startsWith("--"));
+  // through JSON, so the page's code sees objects of its own kind
+  const raw = JSON.stringify(await load(source));
+  const { pack, errors, warnings } = run("readPack")(run("JSON").parse(raw));
+  if (!pack) stop(errors);
+  const problems = [...warnings];
+  if (!/^\d+\.\d+\.\d+$/.test(run("APP_VERSION"))) problems.push("bad APP_VERSION");
+  if (!/\.container \{[^}]*padding/.test(html)) problems.push("no side padding on phones");
+
+  // A reworded step keeps its tick: compare with the step keys of earlier releases
+  const keys = pack.cards.flatMap(i => i.steps.map(s => run("stepKeyOf")(i.id, s)));
+  const snap = source ? source.replace(/[\\/]+$/, "") + ".step-keys.json" : path.join(__dirname, "step-keys.json");
+  const seen = fs.existsSync(snap) ? JSON.parse(fs.readFileSync(snap, "utf8")) : [];
+  const gone = new Set(pack.history.retired);
+  for (const k of seen)
+    if (!keys.includes(k) && !keys.includes(pack.history.stepKeys[k]) && !gone.has(k.split("~")[0])) problems.push("step reworded without a history mapping: " + k + " (that card's keys now: " + keys.filter(x => x.split("~")[0] === k.split("~")[0]).join(", ") + ")");
+
+  if (problems.length) stop(problems);
+  if (args.includes("--snapshot")) fs.writeFileSync(snap, JSON.stringify([...new Set([...seen, ...keys])].sort()) + "\n");
+  console.log("OK " + pack.cards.length + " cards, " + pack.gear.length + " gear, app v" + run("APP_VERSION") + ", checklist v" + pack.config.version);
+})().catch(e => stop([e.message]));

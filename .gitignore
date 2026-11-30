@@ -1,0 +1,13 @@
+# Saved copies of other sites' guides: never publish them
+pages/
+# Graphify: its graph can copy text from pages/, and the skill is a local third-party copy
+graphify-out/
+.claude/skills/graphify/
+
+# Keep local notes, workflows and guide-saving tools out of the public repo
+/docs/
+superpowers/
+.superpowers/
+save_pages.py
+*.md
+!/README.md
