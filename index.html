@@ -517,8 +517,6 @@
     header .container { padding: 0; }
     /* main.container */
 
-    .update-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 1rem; padding: 0.7rem; border: 1px solid var(--gold); border-radius: 10px; font-size: 0.88rem; color: #fde68a; }
-    .update-bar span { flex: 1 1 16rem; }
     .edit-bar { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin-top: 0.7rem; padding: 0.55rem 0.7rem; border: 1px solid var(--gold); border-radius: 10px; }
     .edit-bar b { color: var(--gold); margin-right: 0.4rem; }
     .editor { display: none; max-width: 1100px; margin: 0 auto; padding: 1rem; }
@@ -698,11 +696,6 @@
   </div>
 </header>
 
-<div class="container"><div class="update-bar" id="update-bar" role="status" style="display:none">
-  <span id="update-text"></span>
-  <button type="button" class="btn-secondary" onclick="useNewExample()">Use the New Example</button>
-  <button type="button" class="btn-secondary" onclick="keepOldExample()">Keep Mine</button>
-</div></div>
 <div class="container">
   <section class="inventory-panel" id="inventory-panel" style="display:none">
     <div class="inventory-header">
@@ -731,149 +724,12 @@
 
 <script id="data">
 // Bump this on each release; it is shown next to the title and saved in exports.
-const APP_VERSION = "0.42.0";
+const APP_VERSION = "0.43.0";
 
-// The built-in example, shaped like a pack zip: one entry per JSON file.
-// Written in our own words from the guide named in "credits". [[?text]] is a spoiler, [[id|text]] links to a card.
-// requiresGear: gear ids or card ids, every entry needed; a list inside it means any one of them.
-const EXAMPLE_PACK = {
-  "config": {"format": 1, "game": "Conker's Bad Fur Day", "version": "1.10.4", "saveId": "conker-bfd-checklist", "storagePrefix": "conker_bfd_", "exportName": "conker-bfd", "coloredLines": true},
-  "categories": [
-    {"key": "mission", "prefix": "m", "tag": "Story", "title": "Story Steps", "color": "blue"},
-    {"key": "boss", "prefix": "bs", "tag": "Boss", "title": "Boss Fights", "color": "red"},
-    {"key": "cash", "prefix": "c", "tag": "Cash", "title": "Cash", "color": "gold"},
-    {"key": "latecash", "prefix": "lc", "tag": "Cash", "title": "Cash after the Mountain Ride", "color": "purple"}
-  ],
-  "areas": [
-    {"name": "Hungover", "color": "purple"},
-    {"name": "Windy", "color": "blue"},
-    {"name": "Barn Boys", "color": "gold"},
-    {"name": "Windy Again", "color": "blue"},
-    {"name": "Bats Tower", "color": "purple"},
-    {"name": "Sloprano", "color": "gold"},
-    {"name": "Uga Buga", "color": "red"},
-    {"name": "Windy Yet Again", "color": "blue"},
-    {"name": "Spooky", "color": "purple"},
-    {"name": "It's War", "color": "red"},
-    {"name": "Heist", "color": "gold"}
-  ],
-  "gear": [
-    {"id": "g_frying_pan", "group": "Items", "label": "Frying pan"},
-    {"id": "g_pills", "group": "Items", "label": "Confidence pills (diving)"},
-    {"id": "g_headdress", "group": "Items", "label": "Caveman headdress"},
-    {"id": "g_raptor", "group": "Items", "label": "Raptor mount (Fangy)"},
-    {"id": "g_shotgun", "group": "Items", "label": "Shotgun"},
-    {"id": "g_rifles", "group": "Items", "label": "Assault rifles"},
-    {"id": "g_cash_c1", "group": "Cash", "label": "Cash — Mrs Bee's reward"},
-    {"id": "g_cash_c2", "group": "Cash", "label": "Cash — barn roof"},
-    {"id": "g_cash_c3", "group": "Cash", "label": "Cash — alcove above the sunflower"},
-    {"id": "g_cash_c4", "group": "Cash", "label": "Cash — barn rafters"},
-    {"id": "g_cash_c5", "group": "Cash", "label": "Cash — flooded grating"},
-    {"id": "g_cash_c6", "group": "Cash", "label": "Cash — ledge by the wasp"},
-    {"id": "g_cash_c7", "group": "Cash", "label": "Cash — sewage alcove"},
-    {"id": "g_cash_c8", "group": "Cash", "label": "Cash — peak of Poo Mountain"},
-    {"id": "g_cash_c9", "group": "Cash", "label": "Cash — top of the tower"},
-    {"id": "g_cash_c10", "group": "Cash", "label": "Cash — safe after the boiler room"},
-    {"id": "g_cash_c11", "group": "Cash", "label": "Cash — alcove up the stream"},
-    {"id": "g_cash_c12", "group": "Cash", "label": "Cash — left fork in the mountain"},
-    {"id": "g_cash_c13", "group": "Cash", "label": "Cash — top of the stone head"},
-    {"id": "g_cash_c14", "group": "Cash", "label": "Cash — back of the great head"},
-    {"id": "g_cash_c15", "group": "Cash", "label": "Cash — club cage"},
-    {"id": "g_cash_c16", "group": "Cash", "label": "Cash — gate on the board track"},
-    {"id": "g_cash_c17", "group": "Cash", "label": "Cash — ledge after the arena"},
-    {"id": "g_cash_c18", "group": "Cash", "label": "Cash — the Queen Bee's reward"},
-    {"id": "g_cash_lc1", "group": "Cash", "label": "Cash — passage upstream of the dock"}
-  ],
-  "cards": [
-    {"id": "m1", "type": "mission", "area": "Hungover", "title": "Scaredy Birdy", "requiresGear": [], "req": "Nothing. This is the start of the game.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Clear your head with Birdy's help.", "steps": ["Go around the fence into the enclosure and talk to Birdy.", "Stand on the pad marked B, listen, then press B.", "Leave through the shortcut Birdy opens and press B on the context pad outside."]},
-    {"id": "m2", "type": "mission", "area": "Hungover", "title": "Panhandled", "requiresGear": ["m1"], "req": "After the hangover is gone.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Learn the hover and high jump, and get the frying pan.", "steps": ["Swim across the river to the green island just before the waterfall, and move around until Conker remembers the hover and high jump.", "Go up the ramp, hovering over the gaps, to the gargoyle on the bridge.", "Back off, face the other way and look right: jump to the switch and pull it.", "Jump back down and go through the door that opened.", "Whack the key with the frying pan, pick it up and use it on the door."], "gives": ["g_frying_pan"]},
-    {"id": "m3", "type": "mission", "area": "Hungover", "title": "Gargoyle", "requiresGear": ["g_frying_pan"], "req": "The frying pan.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Clear the bridge home.", "steps": ["Hit the gargoyle on the head with the pan.", "High jump and hover onto the boulder, then hover right onto the platform.", "Press B on the pad to blow up the boulder, and go through."]},
-    {"id": "m4", "type": "mission", "area": "Windy", "title": "Mrs Bee", "requiresGear": ["m3"], "req": "After the gargoyle.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Return the hive to the bee, then deal with the dung beetles.", "steps": ["Collect chocolate to a full life bar, then turn right at the Nice sign to talk to the bee.", "Back at the sign take the Nasty path up the hill, clear of the barbed wire, and grab the hive outside the wasps' nest.", "Carry it down the Nice path to her stand, staying out of the water. If you drop it, fetch it again from the nest. Reward: $100.", "Up the hill, stand on the context pad and buy Birdy's manual for $10 (the money comes back to you).", "Shoot all four dung beetles with the slingshot, two hits each. Fire the second shot at once.", "At the fork take the right path."]},
-    {"id": "c1", "type": "cash", "area": "Windy", "title": "Cash — Mrs Bee's reward", "requiresGear": ["m4"], "req": "Paid when the hive is back.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "$100. Needed for the weasels' toll and the mountain ride.", "steps": ["Take the $100 she pays for the hive."], "gives": ["g_cash_c1"]},
-    {"id": "m5", "type": "mission", "area": "Barn Boys", "title": "Marvin", "requiresGear": ["m4"], "req": "After Mrs Bee.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Get rid of the mouse that frightens the big metal block.", "steps": ["Cross the river and talk to the metal blocks on the right side.", "From the entrance go left on the upper path. When the next metal blocks face you, run under them as they jump.", "Talk to Burt outside the cheese pen so he opens the gate.", "Knock out a cheese with the pan and carry it to the mouse, avoiding the blocks.", "Do it three times in all."]},
-    {"id": "m6", "type": "mission", "area": "Barn Boys", "title": "Mad Pitchfork", "requiresGear": ["m5"], "req": "After Marvin.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Get into the barn and meet Franky.", "steps": ["Hop onto Jack and the other block, high jump up the two pipes and hover to the barn roof.", "Run up the roof, jump onto the top and hit the switch. Take the cash behind the door that opens. ([[c2|Cash card]].)", "Jump from the roof to the wooden platform you can see below (a long fall is fatal), then follow the ramp to the open door.", "Inside, go up the stairs on the right side and talk to Franky's group.", "Stand behind a bouncing haystack so Franky spears it instead. Repeat until all are gone.", "Pull the lever on the wall opposite the locked entrance, then leave."]},
-    {"id": "c2", "type": "cash", "area": "Barn Boys", "title": "Cash — barn roof", "requiresGear": ["m5"], "req": "Picked up during [[m6|Mad Pitchfork]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the weasels' toll and the mountain ride.", "steps": ["On the barn roof, hit the switch on top, then run across to the door that opens."], "gives": ["g_cash_c2"]},
-    {"id": "m7", "type": "mission", "area": "Barn Boys", "title": "Sunny Days", "requiresGear": ["m6"], "req": "After Mad Pitchfork.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Help the King Bee pollinate the sunflower.", "steps": ["Cross the platform, go down the ramp along the wall and talk to the sunflower.", "Go up to the wooden platform by the barn to pick up a swarm and lead it to her.", "Swarm 2: jump around at the level entrance.", "Swarm 3: along the back wall behind the blocks near the cheese pen.", "Swarm 4: on the roof above Jack.", "Swarm 5: from there climb to the roof beside it, high jump to the peak, climb the ladder and go round the edge of the pool. Falling in loses your bees.", "Bring them to the flower, then high jump onto her, press A just before landing, and hover into the alcove for cash. ([[c3|Cash card]].)"]},
-    {"id": "c3", "type": "cash", "area": "Barn Boys", "title": "Cash — alcove above the sunflower", "requiresGear": ["m7"], "req": "At the end of [[m7|Sunny Days]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the weasels' toll and the mountain ride.", "steps": ["Bounce off the sunflower (press A just before landing) and hover into the alcove."], "gives": ["g_cash_c3"]},
-    {"id": "m8", "type": "mission", "area": "Barn Boys", "title": "Barry + Co", "requiresGear": ["m7"], "req": "After Sunny Days.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Cross the bat-filled rafters and bring Franky down.", "steps": ["Back on the wooden platform, wait for the bouncing crate to stop, high jump onto it and up into the barn.", "Cross the beams. When the lightbulb shows and a bat squeaks, press B to burn it. A fall means starting over.", "On the context pad at the end, press B and throw knives at the rope above Franky."]},
-    {"id": "bs1", "type": "boss", "area": "Barn Boys", "title": "Boss — barn floor", "requiresGear": ["m8"], "req": "After the rafters.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "The first fight, on Franky's back. Opponent: [[?the big haystack]].", "steps": ["Jump down and mount the pitchfork.", "Charge the opponent. Chocolate is in the corners.", "Three hits in all: after the third the floor gives way."]},
-    {"id": "bs2", "type": "boss", "area": "Barn Boys", "title": "Boss — flooded barn", "requiresGear": ["bs1"], "req": "After the barn floor fight.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "A fight under the barn floor. Opponent: [[?Haybot]].", "steps": ["Ride Franky to the edge of the room and hide behind a big pipe until a missile bursts it.", "Get off and stand in the water to lure the enemy into it.", "While it sparks, ride up behind it and press B at the Do Not Push button.", "Repeat with the other two pipes."]},
-    {"id": "m9", "type": "mission", "area": "Barn Boys", "title": "Frying Tonight", "requiresGear": ["bs2"], "req": "After the flooded barn fight.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Cut the live wires before the water reaches them.", "steps": ["Swim to the pipe between the Exit signs, climb the ladder and press B on the context pad for knives.", "Cut three wires at the pipe before the next one bursts. The third is partly under water.", "Swim across, climb up, high jump onto the platform and cut three more: left, right and centre of the room.", "Ride the water to the top and leave.", "Stand on the little rodent's tablet to be launched to the rafters, hover to the alcove for the money, and high jump out of the window. ([[c4|Cash card]].)"]},
-    {"id": "c4", "type": "cash", "area": "Barn Boys", "title": "Cash — barn rafters", "requiresGear": ["m9"], "req": "At the end of [[m9|Frying Tonight]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the weasels' toll and the mountain ride.", "steps": ["Have the little rodent's tablet launch you into the rafters and hover to the alcove."], "gives": ["g_cash_c4"]},
-    {"id": "m10", "type": "mission", "area": "Barn Boys", "title": "Slam Dunk", "requiresGear": ["m9"], "req": "After Frying Tonight.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Open the grating at the bottom of the bucket.", "steps": ["Head right and climb the ladders, letting each wasp pass before you go on.", "At the top, jump toward the chocolate and press B in mid-air to drop as an anvil.", "Climb out and go down to the ground. The opened grating is under water near the sunflower.", "Swim in for the [[c5|cash]], then return to Windy."]},
-    {"id": "c5", "type": "cash", "area": "Barn Boys", "title": "Cash — flooded grating", "requiresGear": ["m10"], "req": "The grating is opened in [[m10|Slam Dunk]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the weasels' toll and the mountain ride.", "steps": ["Swim toward the sunflower and into the open grating."], "gives": ["g_cash_c5"]},
-    {"id": "m11", "type": "mission", "area": "Windy Again", "title": "Poo Cabin", "requiresGear": ["m10"], "req": "After Barn Boys.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Find your way up inside the cabin.", "steps": ["First get the [[c6|cash on the ledge by the wasp]].", "Take the brown path you passed on the way to Barn Boys, and talk to the dung beetle.", "Go left and stand on the trapdoor. At the end of the hallway, leap to the rope and work up rope by rope.", "From the last rope climb to where the falling poo comes from, jump into the hole and run up the ramp."]},
-    {"id": "c6", "type": "cash", "area": "Windy Again", "title": "Cash — ledge by the wasp", "requiresGear": ["m10"], "req": "Back in Windy after Barn Boys.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the weasels' toll and the mountain ride.", "steps": ["Enter the one reachable opening, on the left of the wasp nearby; from the ledge, high jump and spin up to the next opening."], "gives": ["g_cash_c6"]},
-    {"id": "m12", "type": "mission", "area": "Windy Again", "title": "Pruned", "requiresGear": ["m11"], "req": "After Poo Cabin.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Give the cows something to drink.", "steps": ["Go round the side of the cow pen to the ramp with falling balls.", "Wait for a gap and go up, keeping close to the wall. Hop up the last platforms and high jump onto the keg.", "Run round the tap at its end in the direction of the arrow."]},
-    {"id": "m13", "type": "mission", "area": "Windy Again", "title": "Yee-Haa!", "requiresGear": ["m12"], "req": "After the tap is running.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Ride the bull into the cows.", "steps": ["Stand in front of the target so the bull charges it, then jump on while it is stuck.", "Charge the first cow, wait for her to drink, charge again.", "Do the same with the other two cows, who need two and then three hits before they drink."]},
-    {"id": "m14", "type": "mission", "area": "Windy Again", "title": "Sewage Sucks", "requiresGear": ["m13"], "req": "After the bull.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Learn to dive, then swim out.", "steps": ["Go through the hole in the wall and use the context pad to take the pills.", "Swim back out.", "Swim into the original entrance of the cavern for the cash in the small alcove. ([[c7|Cash card]].)", "Dive into the hole at the bottom to get back to the cabin, then go outside."], "gives": ["g_pills"]},
-    {"id": "c7", "type": "cash", "area": "Windy Again", "title": "Cash — sewage alcove", "requiresGear": ["g_pills"], "req": "You can dive.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the weasels' toll and the mountain ride.", "steps": ["Swim into the original entrance of the cavern; surface and turn round to see the small alcove."], "gives": ["g_cash_c7"]},
-    {"id": "m53", "type": "mission", "area": "Bats Tower", "title": "Great Balls of Poo — fish section", "requiresGear": ["g_pills"], "req": "The diving pills.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "One ball for the spiky enemy, then the plunger opens the way to the fish.", "steps": ["Push a ball round the mountain to the cliff, past the No Pooballs sign, and send it down at the spiky enemy. Follow it down.", "Hit the plunger, jump into the pool, keep to the edge and go through the doorway in the wall."]},
-    {"id": "m16", "type": "mission", "area": "Bats Tower", "title": "Mrs Catfish", "requiresGear": ["g_pills", "m53"], "req": "[[m53|Great Balls of Poo]] has opened the way. The fish section and Poo Mountain can be done in either order.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "The catfish offer a share of their money. Find the way into the pool's tunnels.", "steps": ["Talk to the catfish at the entrance.", "Swim past the waterfalls to the murky pool and dive into the hole at its bottom."]},
-    {"id": "m17", "type": "mission", "area": "Bats Tower", "title": "Barry's Mate", "requiresGear": ["m16"], "req": "After Mrs Catfish.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Climb the tower and open the grating.", "steps": ["Swim forward and up, climb out, go up the small stairs and deal with the cigar-smoking cog.", "Ride the wooden platform up, walk round it and cross the beams, burning bats on B after a short wait.", "Alternate ropes and beams to the top.", "Head right round the top of the tower for the cash. ([[c9|Cash card]].)", "Come back to the small platform with the lever, across from the rope you came up, and use it."]},
-    {"id": "c9", "type": "cash", "area": "Bats Tower", "title": "Cash — top of the tower", "requiresGear": ["m16"], "req": "Reached during [[m17|Barry's Mate]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the weasels' toll and the mountain ride.", "steps": ["At the top of the tower, head right round the top and glide over the low walls."], "gives": ["g_cash_c9"]},
-    {"id": "m18", "type": "mission", "area": "Bats Tower", "title": "Cogs' Revenge", "requiresGear": ["m17"], "req": "The tower grating is open.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Fetch the three cogs and wind in [[?the Bullfish]].", "steps": ["Go down, swim through the open grating and surface. Hit the giggling cog with the pan.", "Take it back and put it on its peg.", "Down the hallway are two more cogs: run the opposite way round to meet them. Carry one at a time.", "Put both on pegs, then run clockwise on the platform in the middle."]},
-    {"id": "m19", "type": "mission", "area": "Bats Tower", "title": "The Combination and Blast Doors", "requiresGear": ["m18"], "req": "After the cogs.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Open the safe and the doors inside it.", "steps": ["Return to the start of the area and talk to the catfish so they open the safe. Go in.", "Stand on the B pad and use the slingshot on the spinning wheel's hole.", "Hit the letters in this order: [[?O-P-E-N]]. Miss too often and a metal frog attacks.", "Jump into the water, get the light from the context pad and dive."]},
-    {"id": "m20", "type": "mission", "area": "Bats Tower", "title": "Underwater maze", "requiresGear": ["m19"], "req": "The blast doors are open.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Dive with a light and avoid the thing that bites. Use the air bubbles.", "steps": ["Swim straight down to the bright green lights and take the bottom opening.", "Surface, then go to the flashing blue lights.", "Surface, pull the lever, then dive to the green lights.", "Breathe, then take the tunnel with yellow lights, up past the first air alcove and along the pipe until you surface.", "Climb out, jump down the hole in front of you and run down the pipe."]},
-    {"id": "m21", "type": "mission", "area": "Bats Tower", "title": "Pisstastic", "requiresGear": ["m20"], "req": "After the underwater maze.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Put out the demons.", "steps": ["Drink from the keg.", "In the main room use Z on each demon until it turns black. Refill at the keg as needed.", "When the last two hide in the boiler, sober up at the first aid box."]},
-    {"id": "bs3", "type": "boss", "area": "Bats Tower", "title": "Boss — boiler room", "requiresGear": ["m21"], "req": "After Pisstastic.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Opponent: [[?the boiler]].", "steps": ["Wait in a corner until it stands over the grate in front of you, high jump to the chain and pull.", "While it sways, run up and use the bricks. Do this four times.", "Push one fallen ball into the hole across from the first aid kit, and the other into the open passageway.", "Take the cash from the safe. ([[c10|Cash card]].)"]},
-    {"id": "c10", "type": "cash", "area": "Bats Tower", "title": "Cash — safe after the boiler room", "requiresGear": ["bs3"], "req": "The boiler room fight is won.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the weasels' toll and the mountain ride.", "steps": ["Take the cash from the opened safe."], "gives": ["g_cash_c10"]},
-    {"id": "m22", "type": "mission", "area": "Bats Tower", "title": "Escape up the stream", "requiresGear": ["bs3"], "req": "After the boiler room fight.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Get away from [[?the Bullfish]].", "steps": ["Jump into the water and head back. When the chain snaps, swim without stopping.", "Afterwards, stand on top of it to reach the alcove with the cash. ([[c11|Cash card]].)", "Return to Windy."]},
-    {"id": "c11", "type": "cash", "area": "Bats Tower", "title": "Cash — alcove up the stream", "requiresGear": ["m22"], "req": "At the end of [[m22|the escape]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "A few hundred dollars. Needed for the weasels' toll and the mountain ride.", "steps": ["Stand on top of the beaten chaser to reach the alcove."], "gives": ["g_cash_c11"]},
-    {"id": "m15", "type": "mission", "area": "Sloprano", "title": "Great Balls of Poo — mountain", "requiresGear": ["g_pills"], "req": "The diving pills.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Two balls open Poo Mountain.", "steps": ["Ball 1: push it round the cabin, up the ramp and over the edge to the giant beetle.", "Ball 2: push it up the mountain past the boarded entrance and into the opening at the top.", "At the top, high jump above the hole and jump again for the cash on the peak. ([[c8|Cash card]].)"]},
-    {"id": "c8", "type": "cash", "area": "Sloprano", "title": "Cash — peak of Poo Mountain", "requiresGear": ["g_pills"], "req": "Reached during [[m15|Great Balls of Poo — mountain]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the weasels' toll and the mountain ride.", "steps": ["At the top of the mountain, high jump above the hole and jump again to the peak."], "gives": ["g_cash_c8"]},
-    {"id": "m23", "type": "mission", "area": "Sloprano", "title": "Corn Off the Cob", "requiresGear": ["g_pills", "m15"], "req": "[[m15|Great Balls of Poo]] has opened the mountain. The fish section and Poo Mountain can be done in either order.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Feed the voice in the mountain.", "steps": ["Getting there: from Windy, enter Poo Mountain through the hole at the bottom.", "Follow the solid path to the voice and knock out the corn with the pan.", "Throw one piece in from the platform over the lake.", "At the next pit throw in two, and after the right turn at the fork throw in three."]},
-    {"id": "bs4", "type": "boss", "area": "Sloprano", "title": "Boss — inside Poo Mountain", "requiresGear": ["m23"], "req": "All the corn is delivered.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Opponent: [[?the Great Mighty Poo]].", "steps": ["After the first verse go to the nearest context pad. When the singing restarts, press B and throw paper into the open mouth.", "On another pad, hit twice.", "On the last pad, hit three times."]},
-    {"id": "m24", "type": "mission", "area": "Sloprano", "title": "U-Bend Blues", "requiresGear": ["bs4"], "req": "After the Poo Mountain fight.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Flush, then swim past the blades.", "steps": ["Take the left fork, grab the cash and pull the cord above. ([[c12|Cash card]].)", "Hop down the platforms in the central pit to the exit.", "Swim past the blades: let go of B just before one and start again as it passes. Surface.", "Take the tunnel at the water's edge, climb the rope, hop across to the ladder and go up."]},
-    {"id": "c12", "type": "cash", "area": "Sloprano", "title": "Cash — left fork in the mountain", "requiresGear": ["bs4"], "req": "Reached during [[m24|U-Bend Blues]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the weasels' toll and the mountain ride.", "steps": ["Take the left fork and grab it before you pull the cord."], "gives": ["g_cash_c12"]},
-    {"id": "m25", "mapNote": "$1,000 toll", "type": "mission", "area": "Uga Buga", "title": "The Bluff", "requiresGear": ["m24", "m22", "g_cash_c1", "g_cash_c2", "g_cash_c3", "g_cash_c4", "g_cash_c5", "g_cash_c6", "g_cash_c7", "g_cash_c8", "g_cash_c9", "g_cash_c10", "g_cash_c11", "g_cash_c12"], "req": "$1000 for the weasels' toll, after both the fish and Poo Mountain. You get the money back later.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Cross the lava and open the way to the Stone Age.", "steps": ["Pay the weasels and cross the bridge.", "Go round the back of the stone structure and through the doorway, then do it again one level up.", "Take the cash and climb onto the stone head, using its jaw as a step. ([[c13|Cash card]].)", "Press B at the lightbulb three times."]},
-    {"id": "c13", "mapNote": "After paying the toll at The Bluff.", "type": "cash", "area": "Uga Buga", "title": "Cash — top of the stone head", "requiresGear": ["m25"], "req": "Reached during [[m25|The Bluff]], after the toll is paid.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the mountain ride.", "steps": ["Two doorways up the stone structure, take it from the top level."], "gives": ["g_cash_c13"]},
-    {"id": "m26", "type": "mission", "area": "Uga Buga", "title": "Drunken Gits", "requiresGear": ["m25"], "req": "After The Bluff.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Roll a passed-out rock man into the tunnel.", "steps": ["Get back on the statue, pound it once more and jump down.", "Push the passed-out rock man by the bar entrance past the others and through the hole at the base of the stone.", "Keep pushing down the tunnel, then follow and go through the door right of the big dinosaur head."]},
-    {"id": "m27", "type": "mission", "area": "Uga Buga", "title": "Sacrifice", "requiresGear": ["m26"], "req": "After Drunken Gits.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Hatch a dinosaur and take it to the altar.", "steps": ["Use the monk's tablet to get tossed up, and sit on the egg.", "Lead the dinosaur out by the path you came in on, going right.", "By the four cavemen, use the context pad and shoot the left button, with the up arrow.", "Lead the dinosaur onto the raised footprints platform and leave it.", "Jump back to the B pad and shoot the right button."]},
-    {"id": "m28", "type": "mission", "area": "Uga Buga", "title": "Phlegm", "requiresGear": ["m27"], "req": "After Sacrifice.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Clear the great head's nose and walk down its throat.", "steps": ["Ride the tablet to the top of the head. The [[c14|cash]] is at the back.", "At the snout, drop into each nostril while it is not smoking and press B.", "Walk down the throat past the uvula. At the fork, right is easier.", "Take the dead caveman's headdress on the platform above the egg room, then return to the cavemen."], "gives": ["g_headdress"]},
-    {"id": "c14", "type": "cash", "area": "Uga Buga", "title": "Cash — back of the great head", "requiresGear": ["m27"], "req": "Reached during [[m28|Phlegm]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the mountain ride.", "steps": ["Ride the tablet to the top of the head and run back along it."], "gives": ["g_cash_c14"]},
-    {"id": "m29", "type": "mission", "area": "Uga Buga", "title": "Worship", "requiresGear": ["g_headdress"], "req": "The headdress.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Use your new followers on the rock men.", "steps": ["Lead the cavemen up the ramp and through the tunnel, keeping them close.", "Hit one rock man and let the followers finish them all.", "Talk to the bouncer and go in."]},
-    {"id": "m30", "type": "mission", "area": "Uga Buga", "title": "Rock Solid", "requiresGear": ["m29"], "req": "After Worship.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Hold the club's doors open and reach the cash cage.", "steps": ["Roll the curled-up rock man behind the bar up the ramp onto the panel by the door.", "Use the panel at the end of the dancers' walkway, then drink from the keg.", "On the dance floor, line up the dancer with the doorway and aim so it rolls inside. Sober up at the first aid station.", "Push it past the rock women when they step back, to the panel at the end. If it falls, start over.", "Get drunk again and roll two more rock men through the new doors to smash the cage.", "Take the cash and try to leave. ([[c15|Cash card]].)"]},
-    {"id": "c15", "type": "cash", "area": "Uga Buga", "title": "Cash — club cage", "requiresGear": ["m30"], "req": "The cage is smashed in [[m30|Rock Solid]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the mountain ride.", "steps": ["Take it from the smashed cage."], "gives": ["g_cash_c15"]},
-    {"id": "m31", "type": "mission", "area": "Uga Buga", "title": "Bomb Run", "requiresGear": ["m30"], "req": "After Rock Solid.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Carry the bomb to the cavemen against the clock.", "steps": ["Start running at once, into the cavern with the dinosaur head.", "Take the left path (you cannot jump) and do not touch a uvula.", "At the end of the platform the scene takes over. Cross the stepping stones and leave."]},
-    {"id": "m32", "type": "mission", "area": "Uga Buga", "title": "Mugged", "requiresGear": ["m31"], "req": "After Bomb Run.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Chase down the caveman muggers on the board.", "steps": ["Take the right path to the board.", "Follow each mugger, watching the brontosaurus and the walls: a head-on crash is fatal.", "After the first two the track changes: remember to turn right there.", "After the third, go up the ramp to the gate that opened and jump at the top for the cash. ([[c16|Cash card]].)"]},
-    {"id": "c16", "type": "cash", "area": "Uga Buga", "title": "Cash — gate on the board track", "requiresGear": ["m32"], "req": "The gate opens at the end of [[m32|Mugged]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the mountain ride.", "steps": ["Ride up the ramp to the open gate and jump at the top."], "gives": ["g_cash_c16"]},
-    {"id": "m33", "type": "mission", "area": "Uga Buga", "title": "Raptor Food", "requiresGear": ["m32"], "req": "After Mugged.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Tame the raptor and clear the arena.", "steps": ["Wait on the context pad in the centre until the raptor is close, then press B with the watch.", "Ride it and eat the cavemen.", "More come with clubs, then spears. If thrown, use the pad to get back on. Eat them or push them into the lava."], "gives": ["g_raptor"]},
-    {"id": "bs5", "type": "boss", "area": "Uga Buga", "title": "Boss — arena", "requiresGear": ["g_raptor"], "req": "The raptor mount.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Opponent: [[?Buga the Knut]].", "steps": ["Jump over the waves when the opponent jumps.", "After an attack, bite from the front, then run round and bite from behind. Three rounds.", "Go to the wall it escaped through, up to the open door.", "Follow the lava cave out, take the cash on the ledge, and jump off at the end of the mountain path. ([[c17|Cash card]].)", "Climb out of the water, return to the mountain lair, drop into the pit marked Exit and go outside."]},
-    {"id": "c17", "type": "cash", "area": "Uga Buga", "title": "Cash — ledge after the arena", "requiresGear": ["bs5"], "req": "The arena fight is won.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the mountain ride.", "steps": ["Follow the lava cave out to the ledge."], "gives": ["g_cash_c17"]},
-    {"id": "m34", "type": "mission", "area": "Windy Yet Again", "title": "Wasps' Revenge", "requiresGear": ["bs5"], "req": "After Uga Buga.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "The hive is gone again. Reward: $400.", "steps": ["Talk to the Queen Bee.", "Enter the nest by the central hole, go to the middle platform and hop into the hive.", "Use the turret gun on four waves, watching the radar. The fourth is the biggest.", "Get the hive out of the nest and back to her, then cross the bridge. ([[c18|Cash card]].)"]},
-    {"id": "c18", "type": "cash", "area": "Windy Yet Again", "title": "Cash — the Queen Bee's reward", "requiresGear": ["m34"], "req": "Paid at the end of [[m34|Wasps' Revenge]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "$400. Needed for the mountain ride.", "steps": ["Take the $400 for bringing the hive back."], "gives": ["g_cash_c18"]},
-    {"id": "m35", "mapNote": "Collect all cash available before the mountain ride.", "type": "mission", "area": "Windy Yet Again", "title": "Mr Barrel — mountain", "requiresGear": ["m34", "g_cash_c13", "g_cash_c14", "g_cash_c15", "g_cash_c16", "g_cash_c17", "g_cash_c18"], "req": "All the cash up to here. Ticking this card ticks any you have not marked.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Pay for a ride down the mountain.", "steps": ["Climb the mountain, watching for the worm.", "Pay Mr Barrel and ride down, staying close to the wall.", "When you wake at night, swim through the new passage."]},
-    {"id": "m36", "type": "mission", "area": "Spooky", "title": "Mr Death", "requiresGear": ["m35"], "req": "After the mountain ride.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Get the shotgun and cross the graveyard.", "steps": ["Take the left path at the fork to the underground lake.", "Follow the current to the top of the waterfall and jump up to the lever.", "Swim back to the lake, go to the docks and take Gregg's shotgun.", "Go up the wooden ramp through the opened door. Shoot zombies in the head from the gravestones until Gregg opens the next gate.", "Jump over the worm skeletons up the narrow path into the mansion."], "gives": ["g_shotgun"]},
-    {"id": "m37", "type": "mission", "area": "Spooky", "title": "Bat Duty", "requiresGear": ["g_shotgun"], "req": "After Mr Death.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Feed your host as a bat.", "steps": ["Go in and eat with the host.", "As a bat, wait over a villager for the sonar waves and press Z.", "Pick up the stunned villager and drop them into the grinder.", "Repeat until the rope snaps, then go to the foyer."]},
-    {"id": "m38", "type": "mission", "area": "Spooky", "title": "Zombies", "requiresGear": ["m37"], "req": "The shotgun.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Find the three keys of the mansion door.", "steps": ["Left of the stairs to the library. Use the context pad on the middle bookshelf and shoot three bats with the crossbow.", "Through the torture chamber, use the next pad on the other bats, cross the beams for key 1 and put it in the foyer door.", "Right of the stairs, go through the dining room to the garden, kill every zombie and take key 2.", "Upstairs and right, in the grinding room glide to the ladder, climb and hover to the lever.", "Downstairs, take the secret passage to key 3 and put it in the door."]},
-    {"id": "m39", "type": "mission", "area": "Spooky", "title": "Mr Barrel — mansion", "requiresGear": ["m38"], "req": "All three keys are in the door.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Ride out of the mansion.", "steps": ["Ride Mr Barrel down the worm path and through the graveyard.", "Hop off at the dock and roll upstream to the passage you could not swim to.", "Take the cash in the passage and return to Windy. ([[lc1|Cash card]].)"]},
-    {"id": "lc1", "type": "latecash", "area": "Spooky", "title": "Cash — passage upstream of the dock", "requiresGear": ["m39"], "req": "After [[m39|the mansion ride]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Not needed for the mountain ride.", "steps": ["Go into the passage upstream of the dock, where Mr Barrel drops you."], "gives": ["g_cash_lc1"]},
-    {"id": "m40", "type": "mission", "area": "It's War", "title": "It's War", "requiresGear": ["m39"], "req": "After Spooky.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Join up.", "steps": ["Halfway up the hill to the wasps' nest, hop the barbed wire and go through the door."]},
-    {"id": "m41", "type": "mission", "area": "It's War", "title": "Power's Off", "requiresGear": ["m40"], "req": "After enlisting.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Restore the power with an eel.", "steps": ["Run in and drop down to the beach.", "Swim, letting the eel follow you through the three hoops on wires from the pier."]},
-    {"id": "m42", "type": "mission", "area": "It's War", "title": "TNT", "requiresGear": ["m41"], "req": "The power is back.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Push two TNT carriers into place and blow up the wreck.", "steps": ["Push the metal crate clockwise to the end of the dirt patch and go up the ramp under the TNT sign.", "Knock at the men's room and push the TNT carrier down the ramp, not over an edge.", "Anticlockwise, past mines, follow this side pattern: [[?inside, inside, outside, outside, inside, inside, outside, inside]].", "Light the fuse with the slingshot from the central context pad, aiming a little high.", "Push the second one clockwise, timing the crates and falling boxes, and light it too."]},
-    {"id": "m43", "type": "mission", "area": "It's War", "title": "The Assault", "requiresGear": ["m42"], "req": "After TNT.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Survive the beach landing.", "steps": ["Move from one metal barrier to the next when the firing eases."]},
-    {"id": "m44", "type": "mission", "area": "It's War", "title": "Sole Survivor", "requiresGear": ["m43"], "req": "After The Assault.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Fight through the laser hallways.", "steps": ["Press B for the guns, shoot the lock and reload.", "Put the guns away to jump the lasers; crawl or run under the high ones.", "Watch the ceiling hatches for ambushes, up to the elevator.", "On the next floor, wait for each flamethrower to pause before you dash past."], "gives": ["g_rifles"]},
-    {"id": "m45", "type": "mission", "area": "It's War", "title": "Casualty Dept.", "requiresGear": ["g_rifles"], "req": "The assault rifles.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Get past the turret gun.", "steps": ["Clear the room without letting the needles near, and pull both levers by the chair.", "Cover from crate to crate while the turret reloads, and circle behind it.", "Climb the rope to the right of the gun, take the bazooka from the B pad and fire.", "Man the turret through the waves, then take the tunnel beside the plan on the wall."]},
-    {"id": "m46", "type": "mission", "area": "It's War", "title": "Saving Private Rodent", "requiresGear": ["m45"], "req": "After Casualty Dept.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Free Rodent and walk behind his armour.", "steps": ["Shoot down the firing squad.", "Follow Rodent, watching bomb shadows, and get behind him when he says so.", "At the bridge swim to the purple raft and use the bazooka on the four lights."]},
-    {"id": "m47", "type": "mission", "area": "It's War", "title": "Chemical Warfare", "requiresGear": ["m46"], "req": "After Saving Private Rodent.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Flood the corridor and outrun it.", "steps": ["Get in the tank, blast the radiation door, get out and drop into the tunnel.", "At each goo pit, jump over and back so the mine falls in.", "Pull the switch at the end and run back."]},
-    {"id": "m48", "type": "mission", "area": "It's War", "title": "The Tower", "requiresGear": ["m47"], "req": "After Chemical Warfare.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Bring the tower down.", "steps": ["Drive through the open door and shoot the striped part at the tower's base.", "Jump out, glide across, and knock the bridge down with the anvil.", "Drive over and repeat for every leg. Only leave the tank when the top gun faces away.", "Cross the log and go down into the pit."]},
-    {"id": "m49", "type": "mission", "area": "It's War", "title": "Little Girl", "requiresGear": ["m48"], "req": "The tower has fallen.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Sink the submarines.", "steps": ["Talk to the girl on the island.", "From the B pad at the end of the rightmost pier, behind the column, wait out a missile and use the bazooka on the surfaced sub.", "Clear each pier's submarines, then go back to the girl."]},
-    {"id": "bs6", "type": "boss", "area": "It's War", "title": "Boss — after the submarines", "requiresGear": ["m49"], "req": "The submarines are sunk.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Opponent: [[?the Experiment]].", "steps": ["Ram it with the tank, shoot off its guns when they pause, then shoot from a column's base into the hole on its back.", "Blast each arm of the laser, then the back again.", "Keep moving, shoot down the missiles, and hit the back one last time."]},
-    {"id": "m50", "type": "mission", "area": "It's War", "title": "Countdown", "requiresGear": ["bs6"], "req": "After the second war fight.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Escape in under five minutes.", "steps": ["Jump into the hole and get back through the laser hallways.", "At the empty room expect lasers and enemies: use the bazooka and follow the one blown through.", "On the beach, take the bazooka soldiers one at a time from behind the barriers.", "Watch the closing scene and return to Windy."]},
-    {"id": "m51", "type": "mission", "area": "Heist", "title": "The Windmill's Dead", "requiresGear": ["m50"], "req": "After It's War.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Visit the boss at the bank.", "steps": ["Climb the mountain and meet Rodent at the top.", "Hop into the windmill's foundation and go out through the hole to the bank.", "Talk to the boss, and go in through the revolving doors."]},
-    {"id": "m52", "type": "mission", "area": "Heist", "title": "Enter the Vertex", "requiresGear": ["m51"], "req": "After the windmill.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Fight pillar by pillar to the vault.", "steps": ["Behind a pillar, wait for the weasels to regroup, then press B on a context pad and shoot while leaping.", "Repeat at each pillar, then take the elevator and run into the vault.", "[[?Hit three piles of cash with the pan and pick them up, watch, then hit the switch under the throne and get into the suit.]]"]},
-    {"id": "bs7", "type": "boss", "area": "Heist", "title": "Boss — the vault", "requiresGear": ["m52"], "req": "After Enter the Vertex.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "The last fight.", "steps": ["[[?Punch the alien until it falls, then take its tail.]]", "[[?Spin the control stick faster and faster and throw it through the airlock. Three times in all.]]", "[[?After the first time, jump over its spin and block its bite with Z, then hit it with B.]]", "Watch the ending."]}
-  ],
-  "codes": [
-    {"card": "m19", "where": "Slingshot letters on the spinning wheel", "code": "O-P-E-N", "area": "Bats Tower"},
-    {"card": "m42", "where": "Mine path, anticlockwise: side to keep to", "code": "inside, inside, outside, outside, inside, inside, outside, inside", "area": "It's War"}
-  ],
-  "credits": [
-    {"author": "bananagirl", "authorUrl": "https://gamefaqs.gamespot.com/community/bananagirl", "title": "Guide and Walkthrough (N64), GameFAQs", "url": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865"}
-  ],
-  "history": {"retired": ["tl1", "tl2", "tl3", "tl4", "tl5", "g_tail1", "g_tail2", "g_tail3", "g_tail4", "g_tail5", "g_all_tails", "g_arena", "g_assault", "g_balls", "g_balls_fish", "g_barn_floor", "g_barrel_mansion", "g_barrel_mountain", "g_bat", "g_blast_doors", "g_bluff", "g_boiler", "g_bomb_run", "g_bull", "g_casualty", "g_catfish", "g_chemical", "g_cogs", "g_corn", "g_countdown", "g_demons", "g_escape", "g_experiment", "g_frying", "g_gargoyle", "g_gits", "g_hangover", "g_haybot", "g_little_girl", "g_marvin", "g_maze", "g_mrs_bee", "g_mugged", "g_pitchfork", "g_poo_cabin", "g_power", "g_pruned", "g_rafters", "g_rock_solid", "g_rodent", "g_sacrifice", "g_singer", "g_slam_dunk", "g_sunny", "g_tnt", "g_tower", "g_ubend", "g_vertex", "g_war", "g_war_tower", "g_wasps", "g_windmill", "g_worship", "g_zombies", "g_all_cash"], "stepKeys": {"m6~gy3rs1": "m6~eejv3i", "m7~tcgu76": "m7~hoslws", "m9~1o9hcbh": "m9~1ujy5n8", "m10~1h2ypaj": "m10~10auv6i", "m11~1ke974v": "m11~9tcu9a", "m14~11wa3z5": "m14~1duzpvy", "m14~dgjvba": "m14~1cku51o", "m15~12kbyk1": "m15~16gjwxg", "m17~ne0utf": "m17~sidojr", "bs3~lmhqku": "bs3~1o9i8s2", "m22~15m7d2l": "m22~11cjsfk", "m24~rnhn8q": "m24~nkilg4", "m25~x35jnn": "m25~mgcesc", "m28~xm02mn": "m28~5n1e56", "m30~1x9odus": "m30~1aphhgd", "m32~kciqan": "m32~to369x", "bs5~oq0t21": "bs5~ulkif6", "m34~1jfywjn": "m34~rfpz2v", "m39~1lc6ynf": "m39~1tdf57v", "m22~5wpj5r": "m22~12co48n"}}
-};
+// The checklist the page starts with when none is kept in this browser. It is null: the page starts
+// empty, and on a web host opens the example pack file (packs/conkers-bad-fur-day.zip). The tests
+// put a made-up checklist here.
+const EXAMPLE_PACK = null;
 </script>
 
 <script id="pack">
@@ -1723,22 +1579,31 @@ function setPack(pack) {
   document.getElementById("game-name").textContent = CONFIG.game;
 }
 
-// The pack kept in this browser, or the built-in example
+// The checklist the page starts with: the one in EXAMPLE_PACK when there is one, else an empty one
+function startPack() {
+  if (EXAMPLE_PACK) {
+    const example = readPack(copy(EXAMPLE_PACK));
+    if (!example.pack) throw new Error("Starting checklist: " + example.errors.join("; "));
+    return example.pack;
+  }
+  return newPack("My Checklist", "start").pack;
+}
+
+// The pack kept in this browser, or the start pack
 let packProblem = "";
 function storedPack() {
   try {
     const kept = JSON.parse(localStorage.getItem(PACK_KEY));
     if (kept && kept.pack) {
       const read = readPack(kept.pack);
-      if (read.pack) return { pack: read.pack, dirty: kept.dirty === true };
+      if (read.pack) return { pack: read.pack, dirty: kept.dirty === true, kept: true };
       packProblem = "The checklist kept in this browser could not be opened: " + read.errors.slice(0, 3).join("; ");
     }
   } catch (e) {}
-  const example = readPack(copy(EXAMPLE_PACK));
-  if (!example.pack) throw new Error("Built-in example: " + example.errors.join("; "));
-  return { pack: example.pack, dirty: false };
+  return { pack: startPack(), dirty: false, kept: false };
 }
-{ const start = storedPack(); packDirty = start.dirty; setPack(start.pack); }
+let startedEmpty = false;
+{ const start = storedPack(); packDirty = start.dirty; setPack(start.pack); startedEmpty = !start.kept && !EXAMPLE_PACK; }
 
 // ==================== STATE ====================
 function load(key, fallback) {
@@ -2453,44 +2318,42 @@ function startNewChecklist() {
   editMode = true;
   replacePack(made.pack, true);
 }
-function backToExample() {
-  if (!confirm("Show the built-in example instead? Export this checklist first if you edited it. Ticks are kept.")) return;
-  try { localStorage.removeItem(PACK_KEY); } catch (e) {}
-  const example = storedPack();
+// The example is a pack file next to the page. A web host can serve it; opened from a file, the
+// browser does not let the page read it, so there it is opened by hand with Load Checklist.
+const EXAMPLE_FILE = "packs/conkers-bad-fur-day.zip";
+async function fetchExample() {
+  const response = await fetch(EXAMPLE_FILE);
+  if (!response.ok) throw new Error("the example file was not found");
+  const read = readPack(await readZip(new Uint8Array(await response.arrayBuffer())));
+  if (!read.pack) throw new Error(read.errors.slice(0, 3).join("; "));
+  return read.pack;
+}
+// Shown like a loaded pack, but not kept in this browser: the page always shows the current file
+function showExample(pack) {
   packDirty = false;
   editMode = false;
-  usePack(example.pack);
+  currentPack = pack;
+  usePack(pack);
 }
-// A kept copy of the built-in example hides later changes to it, so say when it is older
-const SEEN_KEY = PACK_KEY + "_seen"; // the example version you chose not to take
-function olderVersion(a, b) {
-  return String(a).localeCompare(String(b), "en", { numeric: true }) < 0;
+// On a web host a visitor with no kept checklist gets the example, unless they have started something else
+async function openExampleAtStart(starter) {
+  try {
+    const pack = await fetchExample();
+    if (currentPack !== starter || packDirty || (typeof draft !== "undefined" && draft)) return;
+    showExample(pack);
+    openFromAddress();
+  } catch (e) {}
 }
-function exampleIsNewer() {
-  const example = EXAMPLE_PACK.config;
-  let seen = null;
-  try { seen = localStorage.getItem(SEEN_KEY); } catch (e) {}
-  return CONFIG.saveId === example.saveId && olderVersion(CONFIG.version, example.version) && seen !== example.version;
-}
-function renderUpdateBar() {
-  const show = exampleIsNewer();
-  document.getElementById("update-bar").style.display = show ? "flex" : "none";
-  document.getElementById("update-text").textContent = show
-    ? `You are seeing a saved copy of the example (checklist v${CONFIG.version}). The built-in one is now v${EXAMPLE_PACK.config.version}. Your ticks are kept either way.` +
-      (packDirty ? " Your copy has edits you have not exported." : "")
-    : "";
-}
-function useNewExample() {
-  if (!mayReplace()) return;
+async function backToExample() {
+  if ((ITEMS.length || packDirty) && !confirm("Show the example instead? Export this checklist first if you edited it. Ticks are kept.")) return;
+  let pack;
+  if (EXAMPLE_PACK) pack = startPack();
+  else {
+    try { pack = await fetchExample(); }
+    catch (e) { return alert("Couldn't open the example. It is the file " + EXAMPLE_FILE + ": open it with Pack → Load Checklist.\n\n" + e.message); }
+  }
   try { localStorage.removeItem(PACK_KEY); } catch (e) {}
-  const example = storedPack();
-  packDirty = false;
-  editMode = false;
-  usePack(example.pack);
-}
-function keepOldExample() {
-  try { localStorage.setItem(SEEN_KEY, EXAMPLE_PACK.config.version); } catch (e) {}
-  render();
+  showExample(pack);
 }
 function showNotice(text) {
   const t = document.getElementById("toast");
@@ -3292,6 +3155,9 @@ function cardLayout(sections, groups) {
 
 function renderChecklist(f) {
   shownSections = [];
+  if (!ITEMS.length && !editMode) return `<div class="empty-state"><p><strong>No checklist is open.</strong></p>
+    <p>Open a pack zip with <b>Pack → Load Checklist</b>, press <b>Edit</b> to make your own, or open the example.</p>
+    <button type="button" class="btn-secondary" onclick="backToExample()">Open the Example</button></div>`;
   const filtered = ITEMS.filter(i => i.id === forceShowId || matches(i, f));
   const allCardsView = mindView && mindAllCards;
   // while editing, empty sections are listed too, so cards can be added to them
@@ -4040,7 +3906,6 @@ function render() {
   showFilterCounts();
   syncFilterBoxes();
   renderCredits();
-  renderUpdateBar();
   document.getElementById("edit-bar").style.display = editMode ? "flex" : "none";
   stickEditBar();
   document.getElementById("pack-state").textContent = packDirty ? "• edited, not exported" : "";
@@ -4128,6 +3993,7 @@ buildFilterOptions();
 render();
 openFromAddress();
 if (packProblem) alert(packProblem);
+if (startedEmpty && typeof fetch === "function" && typeof location !== "undefined" && /^https?:$/.test(location.protocol)) openExampleAtStart(currentPack);
 </script>
 
 <script id="editor">

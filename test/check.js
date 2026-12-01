@@ -1,5 +1,5 @@
 // Checks a checklist: syntax of index.html and the data in a pack.
-//   node test/check.js [--snapshot]                    the example built into index.html
+//   node test/check.js [--snapshot]                    the example pack, packs/conkers-bad-fur-day.zip
 //   node test/check.js path/to/pack.zip [--snapshot]   a zip, or a folder of the JSON files
 const fs = require("fs");
 const path = require("path");
@@ -20,7 +20,6 @@ vm.runInContext(block("pack"), ctx);
 const run = code => vm.runInContext(code, ctx);
 
 async function load(source) {
-  if (!source) return run("copy(EXAMPLE_PACK)");
   if (!fs.statSync(source).isDirectory()) return run("readZip")(new Uint8Array(fs.readFileSync(source)));
   const files = {};
   for (const name of run("PACK_FILES")) {
@@ -34,7 +33,8 @@ async function load(source) {
 
 (async () => {
   const args = process.argv.slice(2);
-  const source = args.find(a => !a.startsWith("--"));
+  const given = args.find(a => !a.startsWith("--"));
+  const source = given || path.join(__dirname, "..", "packs", "conkers-bad-fur-day.zip");
   // through JSON, so the page's code sees objects of its own kind
   const raw = JSON.stringify(await load(source));
   const { pack, errors, warnings } = run("readPack")(run("JSON").parse(raw));
@@ -45,7 +45,7 @@ async function load(source) {
 
   // A reworded step keeps its tick: compare with the step keys of earlier releases
   const keys = pack.cards.flatMap(i => i.steps.map(s => run("stepKeyOf")(i.id, s)));
-  const snap = source ? source.replace(/[\\/]+$/, "") + ".step-keys.json" : path.join(__dirname, "step-keys.json");
+  const snap = given ? given.replace(/[\\/]+$/, "") + ".step-keys.json" : path.join(__dirname, "step-keys.json");
   const seen = fs.existsSync(snap) ? JSON.parse(fs.readFileSync(snap, "utf8")) : [];
   const gone = new Set(pack.history.retired);
   for (const k of seen)

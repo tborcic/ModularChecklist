@@ -1,6 +1,6 @@
 # ModularChecklist
 
-ModularChecklist is a reusable game checklist with steps, item tracking, and maps of what unlocks what. Open [the website](https://tborcic.github.io/ModularChecklist/) or open `index.html` directly in your browser. The app runs from that single file without a server or build step. It opens with an example for *Conker’s Bad Fur Day*.
+ModularChecklist is a reusable game checklist with steps, item tracking, and maps of what unlocks what. Open [the website](https://tborcic.github.io/ModularChecklist/) or open `index.html` directly in your browser. The app runs from that single file without a server or build step. On the website it opens the example for *Conker’s Bad Fur Day* (`packs/conkers-bad-fur-day.zip`). Opened from a file the page starts empty: use **Pack → Load Checklist** to open that zip or any other pack.
 
 ## Use a checklist
 
@@ -18,13 +18,13 @@ Progress and notes are stored in the browser. Under **More**, use **Export Progr
 2. Press **Edit** to manage categories, areas, gear, codes, credits, and settings. Use **Add Card** in an area to add its steps, prerequisites, and rewards.
 3. Choose **Export Checklist** to download a ZIP you can share or load later. The ZIP contains the checklist itself. Use **Export Progress** separately to save your ticks and notes.
 
-A pack is a ZIP of JSON files. Export an example to see the format. The main files are `config.json`, `categories.json`, `gear.json`, and `cards.json`. A pack can also include `areas.json`, `codes.json`, `credits.json`, and `history.json`. Keep the save ID and storage prefix stable once players have started tracking progress.
+A pack is a ZIP of JSON files. Open `packs/conkers-bad-fur-day.zip` and export it, or unzip it, to see the format. The main files are `config.json`, `categories.json`, `gear.json`, and `cards.json`. A pack can also include `areas.json`, `codes.json`, `credits.json`, and `history.json`. Keep the save ID and storage prefix stable once players have started tracking progress.
 
 ## Ready-made packs
 
 The `packs/` folder holds packs to open with **Pack → Load Checklist**:
 
-- `conkers-bad-fur-day.zip` is the built-in example as a file of its own. The page still carries the example inside `index.html`, so it opens with no server. After changing the example, run `node tools/export_example_pack.js` to write the zip again.
+- `conkers-bad-fur-day.zip` is the example, and the one file the example lives in: the website opens it, and `index.html` holds no example. To change it, open it in the page, edit, use **Pack → Export Checklist**, replace this file, and run `node test/check.js --snapshot`.
 - `minecraft-java-26-3.zip` holds the vanilla Java 26.3 recipes: 1,792 items with icons, areas, stations and 2,042 recipes. `tools/import_minecraft_recipes.py` builds it (see below). Its icons are drawn from Minecraft's own textures, which belong to Mojang.
 
 ## Browse or make recipes
@@ -74,4 +74,4 @@ The last command takes a checklist ZIP or a folder containing its JSON files. Ad
 
 ## Credits
 
-The built-in example uses [Guide and Walkthrough](https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865) by [bananagirl](https://gamefaqs.gamespot.com/community/bananagirl). The checklist entries are written in our own words.
+The Conker example uses [Guide and Walkthrough](https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865) by [bananagirl](https://gamefaqs.gamespot.com/community/bananagirl). The checklist entries are written in our own words.

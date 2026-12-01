@@ -581,31 +581,6 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   ed.close();
   ed.toggle();
 
-  // ---- an older saved copy of the built-in example is pointed out
-  const bar = () => el("update-bar").style.display;
-  const copyAt = (version, more = {}) => { const p = example(); Object.assign(p.config, { version }, more); return p; };
-  delete store.checklist_pack_seen;
-  use(example());
-  assert.strictEqual(bar(), "none", "the example itself is current");
-  use(copyAt("0.9.0"));
-  assert.strictEqual(bar(), "flex");
-  assert(el("update-text").textContent.includes("v0.9.0") && el("update-text").textContent.includes("v1.0.0"), el("update-text").textContent);
-  use(copyAt("10.0.0"));
-  assert.strictEqual(bar(), "none", "a later version is not older, and 10 is more than 1");
-  use(copyAt("0.9.0", { saveId: "someone-else", storagePrefix: "someone_else_" }));
-  assert.strictEqual(bar(), "none", "another game's checklist is not the example");
-  use(copyAt("0.9.0"));
-  T.applyImport({ app: "example-game-checklist", checked: ["k1"] });
-  ctx.confirm = () => true;
-  call("useNewExample()");
-  assert.deepStrictEqual([pack().config.version, bar()], ["1.0.0", "none"]);
-  assert(T.state().checkedSet.has("k1") && !("checklist_pack" in store), "ticks stay, the old copy is dropped");
-  use(copyAt("0.9.0"));
-  call("keepOldExample()");
-  assert.deepStrictEqual([pack().config.version, bar()], ["0.9.0", "none"], "kept, and not asked again");
-  assert.strictEqual(store.checklist_pack_seen, "1.0.0");
-  delete store.checklist_pack_seen;
-  use(example());
 
   const toggleCodes = () => call("toggleCodesView()");
   // ---- areas: a list of their own, edited like categories, used by cards and codes

@@ -509,6 +509,6 @@ ctx.history.pushState = (state, title, url) => pushed.push(url);
 call('jumpTo("k2")');
 assert.deepStrictEqual(pushed, ["#keepers-lamp-key"], "a jump on the page names the card too");
 
-require("./example.js")(pageBlock);
-require("./packs.js")({ ctx, el, store, call, T, E: ctx.E, run, html }).then(() => console.log("OK smoke"))
+Promise.resolve(require("./example.js")(pageBlock))
+  .then(() => require("./packs.js")({ ctx, el, store, call, T, E: ctx.E, run, html })).then(() => console.log("OK smoke"))
   .catch(e => { console.error(e); process.exit(1); });
