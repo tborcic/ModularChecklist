@@ -215,6 +215,7 @@
     .spoiled { background: rgba(250, 204, 21, 0.12); color: #fde68a; border: 0; border-radius: 4px; padding: 0 0.25rem; font: inherit; text-align: inherit; cursor: pointer; }
     .mind-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.45rem; margin:.6rem 0 }
     .mind-tools #mind-back { margin-right:auto; border-color:var(--accent) }
+    .mind-tools button[aria-pressed="true"] { border-color:var(--accent); background:var(--surface-hover) }
     .mind-tools output { min-width:3.1em; text-align:center; font-variant-numeric:tabular-nums }
     .mind-viewport { overflow:auto; scrollbar-width:none; height:64vh; border:1px solid var(--border); border-radius:12px; background:var(--bg); position:relative }
     .mind-viewport::-webkit-scrollbar { display:none }
@@ -585,7 +586,7 @@
 
 <script id="data">
 // Bump this on each release; it is shown next to the title and saved in exports.
-const APP_VERSION = "0.27.10";
+const APP_VERSION = "0.28.0";
 
 // The built-in example, shaped like a pack zip: one entry per JSON file.
 // Written in our own words from the guide named in "credits". [[?text]] is a spoiler, [[id|text]] links to a card.
@@ -1644,6 +1645,7 @@ function toggleMindView() {
     ed.discard();
   }
   mindView = true;
+  if (mindAllCards && !mindZoom) mindZoom = 1;
   mapView = codesView = false;
   render();
   scrollBelowHeader(document.getElementById("app"));
@@ -1879,11 +1881,11 @@ function openFromAddress() {
 function jumpTo(id) {
   if (!ITEM_BY_ID[id]) return;
   // Remember where we were so the browser Back button returns here
-  try { history.replaceState({ y: window.scrollY, force: forceShowId, sig: jumpFilterSig, codes: codesView, map: mapView, mind: mindView, group: mindFocus, zoom: mindZoom, pan: mindPan() }, ""); } catch (e) {}
+  try { history.replaceState({ y: window.scrollY, force: forceShowId, sig: jumpFilterSig, codes: codesView, map: mapView, mind: mindView, allCards: mindAllCards, group: mindFocus, zoom: mindZoom, pan: mindPan() }, ""); } catch (e) {}
   mapView = false;
   codesView = false; // a card can only be shown among cards
   if (mindView) {
-    mindFocus = readFilters().status === "history" ? "" : ui.group === "type" ? ITEM_BY_ID[id].type : ITEM_BY_ID[id].area;
+    if (!mindAllCards) mindFocus = readFilters().status === "history" ? "" : ui.group === "type" ? ITEM_BY_ID[id].type : ITEM_BY_ID[id].area;
     mindZoom = Math.max(1,mindZoom);
   }
   forceShowId = id;
@@ -1903,6 +1905,7 @@ window.addEventListener("popstate", e => {
   forceShowId = st.force || null;
   jumpFilterSig = st.sig || null;
   mindView = st.mind === true;
+  mindAllCards = st.allCards === true;
   mindFocus = st.group ?? null;
   mindZoom = st.zoom || 0;
   mapView = st.map === true;
@@ -1972,6 +1975,7 @@ function usePack(pack, sameGame = false) {
     revealed.clear(); notesOpen.clear(); closedInSearch.clear(); openGroups.clear(); openUnlocks.clear();
     forceShowId = targetId = null;
     mindFocus = null;
+    mindAllCards = false;
     mindDetails.clear();
     mindZoom = 0;
     codesView = mapView = mindView = false;
@@ -2314,6 +2318,16 @@ function renderCodes(f) {
 }
 
 let mindFocus = null, mindZoom = 0; // zero keeps the entire diagram fitted to its viewport
+let mindAllCards = false;
+function toggleMindAllCards() {
+  mindAllCards = !mindAllCards;
+  mindFocus = null;
+  mindZoom = mindAllCards ? 1 : 0;
+  render();
+  restoreMindPan([0,0]);
+  document.getElementById("mind-all-cards")?.focus?.({preventScroll:true});
+}
+
 function focusMindGroup(key, node) {
   const change = () => {
     mindFocus = key;
@@ -2592,6 +2606,7 @@ document.addEventListener("keydown",event => {
 function mindFrame(content,active) {
   return `<div class="mind-tools" role="group" aria-label="Mind map navigation">
     ${active ? '<button id="mind-back" class="btn-secondary" onclick="focusMindGroup(null)">← Back to overview</button>' : ""}
+    <button type="button" class="btn-secondary" id="mind-all-cards" aria-pressed="${mindAllCards}" onclick="toggleMindAllCards()">All Cards</button>
     <button class="btn-secondary" id="mind-out" aria-label="Zoom out" onclick="zoomMind(-.25)" ${mindZoom <= .5 ? "disabled" : ""}>−</button>
     <output id="mind-level" aria-label="Zoom level">${Math.round(mindZoom*100)}%</output>
     <button class="btn-secondary" id="mind-in" aria-label="Zoom in" onclick="zoomMind(.25)">+</button><button class="btn-secondary" onclick="zoomMind(0)">Fit map</button>
@@ -2601,10 +2616,14 @@ function mindFrame(content,active) {
     <div class="mind-sheet"><div class="mind-plane">${content}</div></div></div>`;
 }
 
+function mindCardCanvas(content, showBack = false) {
+  return mindFrame('<section class="mind-section"><svg role="group" aria-label="Card connections"></svg>'+content+'</section>',showBack);
+}
+
 function cardLayout(sections, groups) {
   if (!mindView) return sections.join("");
   const index = groups.findIndex(g => g.key === mindFocus);
-  if (index >= 0) return mindFrame('<section class="mind-section"><svg role="group" aria-label="Card connections"></svg>'+sections[index]+'</section>',true);
+  if (index >= 0) return mindCardCanvas(sections[index],true);
   if (mindFocus !== null) { mindFocus = null; mindZoom = 0; }
   const {connections,levels} = mindOverviewGraph(groups);
   const positions = new Map(), rows = new Map();
@@ -2649,6 +2668,7 @@ function cardLayout(sections, groups) {
 function renderChecklist(f) {
   shownSections = [];
   const filtered = ITEMS.filter(i => i.id === forceShowId || matches(i, f));
+  const allCardsView = mindView && mindAllCards;
   // while editing, empty sections are listed too, so cards can be added to them
   const everySection = editMode && !f.query && f.type === "all" && f.area === "all" && f.status === "all";
   if (editMode && !areaList().length) return `<div class="empty-state">Add an area with the Areas button, then add cards to it.</div>`;
@@ -2656,19 +2676,24 @@ function renderChecklist(f) {
     const hint = f.status === "history" ? "Nothing completed yet that matches." :
       "No matching cards found." + (f.ownedOnly && !f.query ? " (Untick “Items I Have On Me” to include cards you can’t do yet.)" : "") +
       (hideCompleted ? " (Completed cards are hidden — untick “Hide Completed” to see them.)" : "");
-    return `<div class="empty-state">${hint}</div>`;
+    const empty = `<div class="empty-state">${hint}</div>`;
+    return allCardsView ? mindFrame(`<div class="mind-tree" style="width:280px">${empty}</div>`,false) : empty;
   }
   if (f.status === "history") {
     // Ticks are stored in the order they were made, so reversing them gives newest first
     const when = new Map([...checkedSet].map((cardId, n) => [cardId, n]));
     const newest = [...filtered].sort((a, b) => (when.get(b.id) ?? Infinity) - (when.get(a.id) ?? Infinity));
-    return cardLayout([`
+    const section = `
       <div class="section-title">
         <span>Completed, newest first</span>
         <span class="section-count">${checkedSet.size} / ${ITEMS.length} collected</span>
       </div>
-      <div class="checklist">${newest.map(i => renderCard(i, f.query, undefined, mindView)).join("")}</div>`], [{key:"",name:"Completed, newest first",cards:newest}]);
+      <div class="checklist">${newest.map(i => renderCard(i, f.query, undefined, mindView)).join("")}</div>`;
+    return allCardsView ? mindCardCanvas(section) : cardLayout([section], [{key:"",name:"Completed, newest first",cards:newest}]);
   }
+  if (allCardsView) return mindCardCanvas(`
+    <div class="section-title"><span>All Cards</span><span class="section-count">${filtered.length} / ${ITEMS.length}</span></div>
+    <div class="checklist">${sortItems(filtered).map(i => renderCard(i, f.query, undefined, true)).join("")}</div>`);
   const byType = ui.group === "type";
   const keyOf = i => byType ? i.type : i.area;
   const groups = Object.create(null);

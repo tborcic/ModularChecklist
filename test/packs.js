@@ -24,6 +24,17 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   assert.match(app(), /class="mind-node"/);
   const visibleCards = html => Array.from(html.matchAll(/id="item-([^"]+)"/g), m => m[1]);
   assert.deepStrictEqual(visibleCards(app()), []);
+  call("toggleMindAllCards()");
+  assert.match(app(), /id="mind-all-cards" aria-pressed="true"/);
+  assert.deepStrictEqual(visibleCards(app()).sort(), visibleCards(normalCards).sort());
+  assert.doesNotMatch(app(), /class="mind-node"/);
+  el("search").value = "no cards match this query";
+  call("render()");
+  assert.match(app(), /No matching cards found/);
+  assert.match(app(), /id="mind-all-cards" aria-pressed="true"/);
+  el("search").value = "";
+  call("toggleMindAllCards()");
+  assert.match(app(), /class="mind-node"/);
   call("focusMindGroup(shownSections[0])");
   assert.match(app(), /Back to overview/);
   assert.match(app(), /Fit map/);
