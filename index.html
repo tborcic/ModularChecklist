@@ -591,7 +591,7 @@
 
 <script id="data">
 // Bump this on each release; it is shown next to the title and saved in exports.
-const APP_VERSION = "0.30.0";
+const APP_VERSION = "0.30.2";
 
 // The built-in example, shaped like a pack zip: one entry per JSON file.
 // Written in our own words from the guide named in "credits". [[?text]] is a spoiler, [[id|text]] links to a card.
@@ -2492,6 +2492,26 @@ function mindOverviewGraph(groups) {
 }
 
 let mindConnections = [];
+function mindDetourPath(x, y, out, lane, into, ty, tx) {
+  const points = [[x,y],[out,y],[out,lane],[into,lane],[into,ty],[tx,ty]]
+    .filter(([px,py],i,list) => !i || px !== list[i-1][0] || py !== list[i-1][1]);
+  let shape = `M ${x} ${y}`;
+  for (let i=1; i<points.length-1; i++) {
+    const [px,py] = points[i];
+    const [beforeX,beforeY] = points[i-1], [afterX,afterY] = points[i+1];
+    if (beforeX === afterX || beforeY === afterY) {
+      shape += ` L ${px} ${py}`;
+      continue;
+    }
+    // Keep each curve inside the clearance reserved by the router.
+    const radius = Math.min(8,Math.hypot(beforeX-px,beforeY-py)/2,Math.hypot(afterX-px,afterY-py)/2);
+    const startX = px+Math.sign(beforeX-px)*radius, startY = py+Math.sign(beforeY-py)*radius;
+    const endX = px+Math.sign(afterX-px)*radius, endY = py+Math.sign(afterY-py)*radius;
+    shape += ` L ${startX} ${startY} Q ${px} ${py} ${endX} ${endY}`;
+  }
+  return shape + ` L ${tx} ${ty}`;
+}
+
 function mindArrow(index, label, shape, style, marker, selected = false, startMarker = "") {
   return `<g class="mind-edge" role="button" tabindex="0" aria-label="${escHtml(label)}"
     aria-pressed="${selected}" data-edge="${index}" onclick="showMindConnection(this)"
@@ -2588,6 +2608,36 @@ function placeMindAreas(areas, edges, top, positions) {
   return {right,bottom};
 }
 
+// Pick a horizontal lane close to the endpoints. Cards outside this link's
+// span should not make it drop to the bottom of the map.
+function nearbyMindLane(outX, inX, fromY, toY, obstacles, used, floor) {
+  const left = Math.min(outX,inX), right = Math.max(outX,inX);
+  const crossing = obstacles.filter(box => box.x-8 <= right && box.x+box.w+8 >= left);
+  const candidates = new Set([fromY,toY,(fromY+toY)/2,floor]);
+  for (const box of crossing) {
+    candidates.add(box.y-12);
+    candidates.add(box.y+box.h+12);
+  }
+  const shared = used.filter(lane => lane.left < right && lane.right > left);
+  for (const {y} of shared) {
+    candidates.add(y-9);
+    candidates.add(y+9);
+  }
+  const verticalBlocked = (x, y1, y2, box) => x > box.x-8 && x < box.x+box.w+8 &&
+    Math.min(y1,y2) < box.y+box.h+8 && Math.max(y1,y2) > box.y-8;
+  let choice = null, best = Infinity;
+  for (const y of candidates) {
+    if (y < floor || crossing.some(box =>
+      (y > box.y-8 && y < box.y+box.h+8) ||
+      verticalBlocked(outX,fromY,y,box) || verticalBlocked(inX,y,toY,box))) continue;
+    const overlaps = shared.filter(lane => Math.abs(lane.y-y) < 7).length;
+    const travel = Math.abs(y-fromY)+Math.abs(y-toY);
+    const score = travel+overlaps*24+Math.abs(y-(fromY+toY)/2)*.01;
+    if (score < best) { choice = y; best = score; }
+  }
+  return choice;
+}
+
 function layoutMindSection(section) {
   const cards = [...section.querySelectorAll(".item")];
   const heading = section.querySelector(".section-title");
@@ -2596,7 +2646,14 @@ function layoutMindSection(section) {
   const top = heading.offsetHeight + 40, positions = new Map();
   const {right,bottom} = areas.length ? placeMindAreas(areas,edges,top,positions) :
     placeMindCards(cards,levels,18,top,positions);
-  let bypass = 0;
+  const obstacles = [...positions.values()];
+  for (const area of areas) {
+    const label = area.querySelector(".mind-area-heading");
+    obstacles.push({x:area.offsetLeft+area.clientLeft+label.offsetLeft,y:area.offsetTop+area.clientTop+label.offsetTop,
+      w:label.offsetWidth,h:label.offsetHeight});
+  }
+  const usedLanes = [];
+  let routeBottom = bottom;
   const selected = section.querySelector('.mind-edge[aria-pressed="true"]')?.dataset.edge;
   mindConnections = edges.map(edge => ({
     label: (edge.completed ? "Completed prerequisites" : ITEM_BY_ID[edge.from].title) + " → " + ITEM_BY_ID[edge.to].title,
@@ -2616,13 +2673,16 @@ function layoutMindSection(section) {
     let d = `M ${x} ${y} C ${bridge} ${y}, ${bridge} ${ty}, ${tx-15} ${ty} H ${tx}`;
     const adjacent = source.area === target.area ? target.level-source.level === 1 : tx-x >= 30 && tx-x < 155;
     if (!adjacent) {
-      const lane = bottom + (++bypass)*9;
-      d = `M ${x} ${y} H ${x+15} V ${lane} H ${tx-15} V ${ty} H ${tx}`;
+      const out = x+15, into = tx-24;
+      const lane = nearbyMindLane(out,into,y,ty,obstacles,usedLanes,top-16) ?? routeBottom+9;
+      usedLanes.push({left:Math.min(out,into),right:Math.max(out,into),y:lane});
+      routeBottom = Math.max(routeBottom,lane);
+      d = mindDetourPath(x,y,out,lane,into,ty,tx);
     }
     return mindArrow(index,label,d,optional ? "optional-edge" : "required-edge","mind-arrow",isSelected);
   });
   section.style.width = Math.max(280,right)+"px";
-  section.style.height = bottom+bypass*9+12+"px";
+  section.style.height = routeBottom+12+"px";
   const marker = (id,color) => `<marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 8 4 L 0 8 Z" fill="var(--${color})" stroke="none"/></marker>`;
   section.querySelector("svg").innerHTML = `<defs>${marker("mind-arrow","accent")}${marker("mind-done-arrow","green")}
     <marker id="mind-done-start" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="8" markerHeight="8">
@@ -2630,12 +2690,12 @@ function layoutMindSection(section) {
     </marker></defs>${paths.join("")}`;
 }
 
-function sizeMind() {
+function sizeMind(relayout = true) {
   const view = document.getElementById("mind-viewport");
   if (!view?.querySelector) return;
   const plane = view.querySelector(".mind-plane"), sheet = plane.parentElement;
   const section = plane.querySelector(".mind-section");
-  if (section) layoutMindSection(section);
+  if (section && relayout) layoutMindSection(section);
   plane.style.width = (section || plane.querySelector(".mind-tree")).style.width;
   const w = plane.offsetWidth, h = plane.offsetHeight;
   const fit = Math.min(1,(view.clientWidth-12)/w,(view.clientHeight-12)/h);
@@ -2684,7 +2744,7 @@ function zoomMind(step, point) {
   const next = step ? Math.min(Number(view.dataset.zoomLimit),Math.max(fit,previous*(step>0 ? 1.4 : 1/1.4))) : fit;
   const overview = step > 0 && !mindAllCards && mindFocus === null ? {zoom:mindZoom,pan:mindPan()} : null;
   mindZoom = next <= fit ? 0 : next;
-  sizeMind();
+  sizeMind(false);
   view.scrollLeft = anchorX*view.dataset.scale + sheet.offsetLeft-x;
   view.scrollTop = anchorY*view.dataset.scale + sheet.offsetTop-y;
   if (overview) {
@@ -2817,7 +2877,7 @@ function cardLayout(sections, groups) {
     let d = `M ${x} ${y} C ${bridge} ${y}, ${bridge} ${ty}, ${tx-15} ${ty} H ${tx}`;
     if (levels.get(to)-levels.get(from) !== 1) {
       const lane = bottom+(++bypass)*10;
-      d = `M ${x} ${y} H ${x+12} V ${lane} H ${tx-15} V ${ty} H ${tx}`;
+      d = mindDetourPath(x,y,x+12,lane,tx-24,ty,tx);
     }
     const style = "branch-edge"+(optional ? " optional-edge" : "")+(entry ? "" : " later-edge");
     return mindArrow(index,mindConnections[index].label,d,style,"mind-overview-arrow");
