@@ -586,7 +586,7 @@
 
 <script id="data">
 // Bump this on each release; it is shown next to the title and saved in exports.
-const APP_VERSION = "0.28.0";
+const APP_VERSION = "0.29.2";
 
 // The built-in example, shaped like a pack zip: one entry per JSON file.
 // Written in our own words from the guide named in "credits". [[?text]] is a spoiler, [[id|text]] links to a card.
@@ -1630,6 +1630,7 @@ function returnToCards(closeEditor = false) {
   }
   mindView = mapView = codesView = false;
   mindFocus = forceShowId = targetId = jumpFilterSig = null;
+  mindOverviewCamera = null;
   mindZoom = 0;
   codesPanel = false;
   if (typeof location !== "undefined" && location.hash) {
@@ -1881,7 +1882,7 @@ function openFromAddress() {
 function jumpTo(id) {
   if (!ITEM_BY_ID[id]) return;
   // Remember where we were so the browser Back button returns here
-  try { history.replaceState({ y: window.scrollY, force: forceShowId, sig: jumpFilterSig, codes: codesView, map: mapView, mind: mindView, allCards: mindAllCards, group: mindFocus, zoom: mindZoom, pan: mindPan() }, ""); } catch (e) {}
+  try { history.replaceState({ y: window.scrollY, force: forceShowId, sig: jumpFilterSig, codes: codesView, map: mapView, mind: mindView, allCards: mindAllCards, group: mindFocus, zoom: mindZoom, pan: mindPan(), overview: mindOverviewCamera }, ""); } catch (e) {}
   mapView = false;
   codesView = false; // a card can only be shown among cards
   if (mindView) {
@@ -1908,6 +1909,7 @@ window.addEventListener("popstate", e => {
   mindAllCards = st.allCards === true;
   mindFocus = st.group ?? null;
   mindZoom = st.zoom || 0;
+  mindOverviewCamera = st.overview || null;
   mapView = st.map === true;
   codesView = st.codes === true;
   render();
@@ -1975,6 +1977,7 @@ function usePack(pack, sameGame = false) {
     revealed.clear(); notesOpen.clear(); closedInSearch.clear(); openGroups.clear(); openUnlocks.clear();
     forceShowId = targetId = null;
     mindFocus = null;
+    mindOverviewCamera = null;
     mindAllCards = false;
     mindDetails.clear();
     mindZoom = 0;
@@ -2319,33 +2322,37 @@ function renderCodes(f) {
 
 let mindFocus = null, mindZoom = 0; // zero keeps the entire diagram fitted to its viewport
 let mindAllCards = false;
+let mindOverviewCamera = null;
 function toggleMindAllCards() {
   mindAllCards = !mindAllCards;
   mindFocus = null;
+  mindOverviewCamera = null;
   mindZoom = mindAllCards ? 1 : 0;
   render();
   restoreMindPan([0,0]);
   document.getElementById("mind-all-cards")?.focus?.({preventScroll:true});
 }
 
-function focusMindGroup(key, node) {
+function focusMindGroup(key, node, {zoom = 0, pan = null, overview = null,
+  focusId = key === null ? "mind-overview" : "mind-back"} = {}) {
   const change = () => {
     mindFocus = key;
-    mindZoom = 0;
+    mindZoom = zoom;
+    mindOverviewCamera = overview;
     render();
     const viewport = document.getElementById("mind-viewport");
-    if (viewport) { viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth)/2; viewport.scrollTop = 0; }
-    document.getElementById(key === null ? "mind-overview" : "mind-back")?.focus?.({preventScroll:true});
+    if (viewport) restoreMindPan(pan || [(viewport.scrollWidth - viewport.clientWidth)/2,0]);
+    if (focusId) document.getElementById(focusId)?.focus?.({preventScroll:true});
   };
   const plane = node?.closest(".mind-tree");
   if (!plane || !plane.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
   const bounds = plane.getBoundingClientRect(), selected = node.getBoundingClientRect();
   const origin = (selected.left + selected.width/2 - bounds.left) + "px " +
     (selected.top + selected.height/2 - bounds.top) + "px";
-  const zoom = plane.animate([{transform:"scale(1)",transformOrigin:origin},
+  const animation = plane.animate([{transform:"scale(1)",transformOrigin:origin},
     {transform:"scale(1.45)",transformOrigin:origin,opacity:.2}], {duration:185,easing:"ease-in",fill:"forwards"});
   plane.inert = true;
-  zoom.onfinish = () => { if (plane.isConnected) change(); };
+  animation.onfinish = () => { if (plane.isConnected) change(); };
 }
 
 const mindDetails = new Set();
@@ -2521,14 +2528,35 @@ function sizeMind() {
   const w = plane.offsetWidth, h = plane.offsetHeight;
   const fit = Math.min(1,(view.clientWidth-12)/w,(view.clientHeight-12)/h);
   const scale = mindZoom || fit;
+  const tile = plane.querySelector(".mind-node");
+  // Give an overview tile enough room to fill the viewport on any screen.
+  const limit = tile ? Math.max(2, 2*Math.max(view.clientWidth/tile.offsetWidth,view.clientHeight/tile.offsetHeight)) : 2;
   view.dataset.scale = scale;
   view.dataset.fit = fit;
+  view.dataset.zoomLimit = limit;
   plane.style.transform = "scale("+scale+")";
   sheet.style.width = w*scale+"px"; sheet.style.height = h*scale+"px";
   sheet.style.marginTop = Math.max(0,(view.clientHeight-h*scale)/2)+"px";
   document.getElementById("mind-level").textContent = Math.round(scale*100)+"%";
-  document.getElementById("mind-out").disabled = scale <= fit;
-  document.getElementById("mind-in").disabled = scale >= 2;
+  document.getElementById("mind-out").disabled = scale <= fit && (mindAllCards || mindFocus === null);
+  document.getElementById("mind-in").disabled = scale >= limit;
+}
+
+function isolatedMindSection(view) {
+  const bounds = view.getBoundingClientRect();
+  const left = bounds.left+view.clientLeft, top = bounds.top+view.clientTop;
+  const right = left+view.clientWidth, bottom = top+view.clientHeight;
+  let visible = null, area = 0;
+  for (const node of view.querySelectorAll(".mind-node")) {
+    const tile = node.getBoundingClientRect();
+    const width = Math.min(right,tile.right)-Math.max(left,tile.left);
+    const height = Math.min(bottom,tile.bottom)-Math.max(top,tile.top);
+    if (width <= 0 || height <= 0) continue;
+    if (visible) return null;
+    visible = node;
+    area = width*height;
+  }
+  return area > view.clientWidth*view.clientHeight/2 ? visible : null;
 }
 
 function zoomMind(step, point) {
@@ -2538,11 +2566,21 @@ function zoomMind(step, point) {
   const {x,y} = point || {x:view.clientWidth/2, y:view.clientHeight/2};
   const anchorX = (view.scrollLeft+x-sheet.offsetLeft)/previous;
   const anchorY = (view.scrollTop+y-sheet.offsetTop)/previous;
-  mindZoom = step ? Math.min(2,Math.max(fit,previous*(step>0 ? 1.4 : 1/1.4))) : 0;
-  if (mindZoom <= fit) mindZoom = 0;
+  if (!mindAllCards && mindFocus !== null && step < 0 && previous <= fit) {
+    return focusMindGroup(null,null,{...mindOverviewCamera,focusId:point ? null : "mind-overview"});
+  }
+  const next = step ? Math.min(Number(view.dataset.zoomLimit),Math.max(fit,previous*(step>0 ? 1.4 : 1/1.4))) : fit;
+  const overview = step > 0 && !mindAllCards && mindFocus === null ? {zoom:mindZoom,pan:mindPan()} : null;
+  mindZoom = next <= fit ? 0 : next;
   sizeMind();
   view.scrollLeft = anchorX*view.dataset.scale + sheet.offsetLeft-x;
   view.scrollTop = anchorY*view.dataset.scale + sheet.offsetTop-y;
+  if (overview) {
+    const section = isolatedMindSection(view);
+    if (section) focusMindGroup(section.dataset.key,null,{
+      zoom:1, pan:[0,0], overview, focusId:point ? null : "mind-in"
+    });
+  }
 }
 
 function wheelMind(event) {
@@ -2624,7 +2662,7 @@ function cardLayout(sections, groups) {
   if (!mindView) return sections.join("");
   const index = groups.findIndex(g => g.key === mindFocus);
   if (index >= 0) return mindCardCanvas(sections[index],true);
-  if (mindFocus !== null) { mindFocus = null; mindZoom = 0; }
+  if (mindFocus !== null) { mindFocus = null; mindZoom = 0; mindOverviewCamera = null; }
   const {connections,levels} = mindOverviewGraph(groups);
   const positions = new Map(), rows = new Map();
   const nodeWidth = 154, nodeHeight = 62;
