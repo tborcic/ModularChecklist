@@ -4,7 +4,7 @@ ModularChecklist is a reusable game checklist with steps, item tracking, and map
 
 ## Use a checklist
 
-- **Cards** show what to do, what you need, and what each action unlocks. Open **Steps** for instructions. Ticking a card also ticks its required cards and items. If there are alternative prerequisites, the app leaves the choice to you. Use **Undo** to reverse the tick and its effects.
+- **Cards** appear in prerequisite order by default. Open **Steps** for instructions or **Unlocks** to see what the card makes available. Ticking a card also ticks its required cards and items. If there are alternative prerequisites, the app leaves the choice to you. Use **Undo** to reverse the tick and its effects.
 - **Search** finds cards, steps, and notes. **Filters** narrow the list by area, category, or status. Turn off **Items I Have On Me** to browse locked cards and **Hide Completed** to keep finished cards visible.
 - **Items** shows your collected gear. **Codes List** collects codes in one place. Select hidden text to reveal individual spoilers, or turn on **Show Spoilers** to reveal them all.
 - **Mind Map** shows the connections between sections. Click a section to see its cards, or zoom in until it fills most of the view and all other sections are out of frame. Zoom out past the fitted section to return to the overview, or toggle **All Cards** to show every matching card on one canvas inside labeled area outlines. With **Hide Completed** on, arrows can pass through hidden cards, and green arrows mark completed prerequisites with no visible starting card. Select an arrow to see the cards behind it. Use the mouse wheel to zoom, drag to move, or choose **Fit map** to see the whole canvas.

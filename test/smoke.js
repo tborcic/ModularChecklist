@@ -260,26 +260,31 @@ assert(/<section class="inventory-panel" id="inventory-panel"[^>]*style="display
   assert.strictEqual(t.get("inventory-panel").style.display, "none");
 }
 
-// ---- a long Unlocks list starts folded, and stays open through a redraw once opened
+// ---- Unlocks start fully collapsed, and stay open through a redraw once opened
 // (the examples are too few for one, so extra cards are added for this check)
 const many = run({ storage: {}, extraData:
   'for (let n = 101; n <= 120; n++) EXAMPLE_PACK.cards.push({ ...EXAMPLE_PACK.cards[0], gives: [], id: "k" + n, title: "Extra " + n, requiresGear: ["g_boathouse_key"] });' });
 many.api.applyImport({ app: SAVE, ui: { ownedOnly: false } });
 const unlockChips = () => {
   const card = many.get("app").innerHTML.split('id="item-k1"')[1].split('class="item-meta"')[0];
-  return (card.split(">Unlocks</span>")[1].match(/class="link-chip/g) || []).length;
+  return (card.split(/>Unlocks \(\d+\)<\/button>/)[1].match(/class="link-chip/g) || []).length;
 };
-assert(unlockChips() <= 8, "a long unlock list is folded, found " + unlockChips());
-assert(/\+\d+ more/.test(many.get("app").innerHTML), "the button says how many are hidden");
+assert.equal(unlockChips(), 0, "a long unlock list is fully collapsed");
+assert(/>Unlocks \(21\)<\/button>/.test(many.get("app").innerHTML), "the button says how many are hidden");
 many.api.toggleUnlocks("k1");
 assert(unlockChips() > 20, "opening shows them all");
 many.api.render();
 assert(unlockChips() > 20, "it stays open after a redraw");
 many.api.toggleUnlocks("k1");
-assert(unlockChips() <= 8, "it folds again");
+assert.equal(unlockChips(), 0, "it collapses again");
 
 // ---- Hide Steps works while searching, and a new search opens the steps again
 fresh();
+assert.match(call("renderCard(ITEM_BY_ID.k1, '')"), /aria-expanded="false" onclick="toggleUnlocks\('k1'\)">Unlocks \(1\)/);
+assert.doesNotMatch(call("renderCard({...ITEM_BY_ID.t1, requiresGear:['k1']}, '')"), /How to get/);
+assert.match(call("renderCard({...ITEM_BY_ID.t1, requiresGear:['g_lantern']}, '')"), /How to get/);
+assert.deepStrictEqual(Array.from(call("sortItems([ITEM_BY_ID.k2,ITEM_BY_ID.k1]).map(i => i.id)")),
+  ["k1","k2"], "prerequisite order still follows the chain when intermediate cards are filtered out");
 const stepsShown = id => cardHtml(id).includes('class="sub-checklist open"');
 const press = id => call("toggleStepsPanel")(id);
 el("search").value = "locker"; render();

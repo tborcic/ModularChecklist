@@ -217,11 +217,11 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   reword("k2", 0, "Newer words.");
   assert.strictEqual(pack().history.stepKeys["k2~" + call("hashText")(original)], "k2~" + call("hashText")("Newer words."));
 
-  // ---- new cards, places, and ids that never come back
+  // ---- new cards and ids that never come back
   const blank = { type: "key", area: "Example Harbour", title: "Spare Key", requiresGear: [], gives: "", req: "None.", desc: "A spare.", guide: "https://example.com/a", missable: "", steps: [{ text: "Take it.", was: null }] };
   use(example());
-  commit(editPack.putCard(pack(), blank, null, ""));
-  assert.strictEqual(pack().cards[0].id, "k4", "next id, put first");
+  commit(editPack.putCard(pack(), blank, null));
+  assert.strictEqual(pack().cards.at(-1).id, "k4", "new cards get the next id");
   commit(editPack.deleteCard(pack(), "k4"));
   commit(editPack.putCard(pack(), blank, null));
   assert.strictEqual(pack().cards[pack().cards.length - 1].id, "k5", "k4 is retired");
@@ -324,12 +324,12 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   assert.deepStrictEqual(plain(draftData().gives), ["g_crank"], "an unclear entry is undone");
   E.ed.remove("gives", 0);
   assert.deepStrictEqual(plain(draftData().gives), [], "and a row can be removed");
-  const place = box("Place in game order");
-  combo.open(place);
-  combo.key({ key: "ArrowDown", preventDefault() {} }, place);
-  combo.key({ key: "Enter", preventDefault() {} }, place);
-  assert.deepStrictEqual([draftData().after, place.value], ["", "First"], "the keyboard works");
-  assert(place.nextElementSibling.hidden, "choosing closes the list");
+  assert(!sheet().includes("Place in game order"));
+  type(area, "harbour");
+  combo.key({ key: "ArrowDown", preventDefault() {} }, area);
+  combo.key({ key: "Enter", preventDefault() {} }, area);
+  assert.deepStrictEqual([draftData().area, area.value], ["Example Harbour", "Example Harbour"], "the keyboard works");
+  assert(area.nextElementSibling.hidden, "choosing closes the list");
 
   ed.close();
   ed.toggle();
@@ -555,7 +555,9 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   assert(tags("tk2").includes("Missing 2"), "waits for both");
   assert(cardOf("tk2").includes("Keeper&#39;s Lamp Key") || cardOf("tk2").includes("Keeper's Lamp Key"), "names the card it waits for");
   assert(cardOf("tk2").includes("openLink(event, 'k2')"), "and links to it");
-  assert(cardOf("k2").includes("openLink(event, 'tk2')"), "which says what it unlocks");
+  assert(!cardOf("k2").includes("openLink(event, 'tk2')"), "unlock links start hidden");
+  call("toggleUnlocks('k2')");
+  assert(cardOf("k2").includes("openLink(event, 'tk2')"), "opening Unlocks shows its card links");
   T.toggleItem("k2"); T.toggleItem("tk1");
   assert(tags("tk2").includes("Ready"), "ticking the cards is enough");
   T.toggleItem("k2");
@@ -565,6 +567,11 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   assert.match(bad(p => { p.cards[0].requiresGear = ["tk1"]; p.cards.find(i => i.id === "tk1").requiresGear = ["k1"]; }).errors.join(), /circular/);
   assert.match(bad(p => { p.cards[0].requiresGear = ["zz9"]; }).errors.join(), /unknown requirement/);
   ed.toggle();
+  ed.open("card", "k2");
+  assert.match(el("ed-preview").innerHTML, /unlocks-toggle" aria-expanded="false"/);
+  ed.tryPreview("unlocks");
+  assert.match(el("ed-preview").innerHTML, /unlocks-toggle" aria-expanded="true"/);
+  assert(el("ed-preview").innerHTML.includes("openLink(event, 'tk2')"));
   ed.open("card", "tk3");
   const need = box("Needs a card or item \\(type to search\\)");
   combo.open(need);

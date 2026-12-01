@@ -307,6 +307,7 @@
 
     .req-block { margin-top: 0.55rem; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.82rem; }
     .req-row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+    .req-alternatives { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.3rem }
     .req-label { color: var(--muted); font-weight: 700; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.05em; margin-right: 0.2rem; }
     .gear-chip { padding: 0.1rem 0.45rem; border-radius: 5px; font-weight: 600; font-size: 0.76rem; }
     .gear-chip.have { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
@@ -533,7 +534,7 @@
       <div class="combo filter-combo"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="Sort" data-select="sort-mode" id="sort-mode-box"
           onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event, this)" onblur="combo.leave(this)" /><div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div></div>
       <select hidden id="sort-mode" onchange="onSortChange()">
-        <option value="default">Sort: Game order</option>
+        <option value="default">Sort: Prerequisite order</option>
         <option value="closest">Sort: Closest to done</option>
       </select>
       <div class="combo filter-combo"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="Group" data-select="group-mode" id="group-mode-box"
@@ -591,7 +592,7 @@
 
 <script id="data">
 // Bump this on each release; it is shown next to the title and saved in exports.
-const APP_VERSION = "0.30.2";
+const APP_VERSION = "0.30.3";
 
 // The built-in example, shaped like a pack zip: one entry per JSON file.
 // Written in our own words from the guide named in "credits". [[?text]] is a spoiler, [[id|text]] links to a card.
@@ -1151,7 +1152,7 @@ function put(list, key, was, value) {
 const editPack = {
   // card.steps are [{ text, was }]: "was" is the step's number before the edit, or null.
   // after: undefined keeps the place, "" puts the card first, an id puts it after that card.
-  putCard(pack, card, originalId, after) {
+  putCard(pack, card, originalId) {
     return change(pack, next => {
       const old = originalId ? next.cards.find(i => i.id === originalId) : null;
       if (originalId && !old) return "that card no longer exists";
@@ -1161,17 +1162,12 @@ const editPack = {
       const steps = card.steps.filter(s => s.text.trim());
 
       const out = { ...card, id, steps: steps.map(s => s.text.trim()) };
-      if (old) remapSteps(next.history, id, old.steps, steps);
-
-      const at = old ? next.cards.indexOf(old) : next.cards.length;
-      if (old) next.cards.splice(at, 1);
-      let to = at;
-      if (after === "") to = 0;
-      else if (after !== undefined && after !== null) {
-        const found = next.cards.findIndex(i => i.id === after);
-        if (found >= 0) to = found + 1;
+      if (old) {
+        remapSteps(next.history, id, old.steps, steps);
+        next.cards[next.cards.indexOf(old)] = out;
+      } else {
+        next.cards.push(out);
       }
-      next.cards.splice(to, 0, out);
     });
   },
   deleteCard(pack, id) {
@@ -1317,7 +1313,7 @@ function newPack(game, tail = Math.random().toString(36).slice(2, 6)) {
 // The pack in use. usePack() fills everything below from it.
 let currentPack, packDirty = false, editMode = false;
 let CONFIG, TYPES, ITEMS, GEAR_ITEMS, CARD_TO_GEAR, CODES, LEGACY_STEP_KEYS;
-let ITEM_BY_ID, GEAR_BY_ID, GEAR_TO_CARD, ORDER, UNLOCKS, KEYS;
+let ITEM_BY_ID, GEAR_BY_ID, GEAR_TO_CARD, ORDER, PREREQUISITE_ORDER, UNLOCKS, KEYS;
 
 function setPack(pack) {
   currentPack = pack;
@@ -1332,6 +1328,7 @@ function setPack(pack) {
   GEAR_BY_ID = Object.fromEntries(GEAR_ITEMS.map(g => [g.id, g]));
   GEAR_TO_CARD = Object.fromEntries(Object.entries(CARD_TO_GEAR).flatMap(([c, list]) => list.map(g => [g, c])));
   ORDER = Object.fromEntries(ITEMS.map((i, n) => [i.id, n]));
+  PREREQUISITE_ORDER = Object.fromEntries(inOrder(ITEMS).map((i,n) => [i.id,n]));
   // "Unlocks": cards that require the gear a card gives
   UNLOCKS = {};
   for (const item of ITEMS) {
@@ -1451,25 +1448,31 @@ function gearSourceText(id) {
   return GEAR_BY_ID[id].how || "";
 }
 function stepProgress(item) { return item.steps.filter((_, n) => subCheckedSet.has(stepKey(item, n))).length / item.steps.length; }
-// Ready cards first, then most sub-steps done, then fewest missing; ties keep game order
+// Ready cards first, then most sub-steps done, then fewest missing
 function compareClosest(a, b) {
   const ma = missingCount(a), mb = missingCount(b);
   if ((ma === 0) !== (mb === 0)) return ma === 0 ? -1 : 1;
-  return stepProgress(b) - stepProgress(a) || ma - mb || ORDER[a.id] - ORDER[b.id];
+  return stepProgress(b) - stepProgress(a) || ma - mb || comparePrerequisites(a,b);
 }
-// Game order, except that a card never comes before a card it needs from the same list
+// Derive the order from the full pack so filtering does not break chains.
 function inOrder(list) {
   const here = new Set(list.map(i => i.id)), seen = new Set(), out = [];
-  const visit = item => {
-    if (seen.has(item.id)) return;
-    seen.add(item.id);
-    for (const r of (item.requiresGear || []).flat()) if (here.has(reqSource(r))) visit(ITEM_BY_ID[reqSource(r)]);
-    out.push(item);
-  };
-  list.forEach(visit);
+  for (const root of list) {
+    const stack = [{item:root, expanded:false}];
+    while (stack.length) {
+      const {item,expanded} = stack.pop();
+      if (expanded) { out.push(item); continue; }
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      stack.push({item,expanded:true});
+      const sources = item.requiresGear.flat().map(reqSource).filter(id => here.has(id));
+      for (let i=sources.length-1; i>=0; i--) stack.push({item:ITEM_BY_ID[sources[i]],expanded:false});
+    }
+  }
   return out;
 }
-function sortItems(list) { return ui.sort === "closest" ? [...list].sort(compareClosest) : inOrder(list); }
+function comparePrerequisites(a,b) { return PREREQUISITE_ORDER[a.id] - PREREQUISITE_ORDER[b.id]; }
+function sortItems(list) { return [...list].sort(ui.sort === "closest" ? compareClosest : comparePrerequisites); }
 // Areas are listed in the order of areas.json
 const areaList = () => currentPack.areas.map(a => a.name);
 // the class for an area's colour, if it has one
@@ -2169,23 +2172,18 @@ function updateStats() {
   document.getElementById("stats").innerHTML = html;
 }
 
-// Long "Unlocks" lists start folded; which ones you opened is remembered until reload
-const UNLOCKS_SHOWN = 8, UNLOCKS_FOLD_ABOVE = 12;
+// Unlocks start folded; which ones you opened is remembered until reload.
 const openUnlocks = new Set();
 function toggleUnlocks(id) {
   if (!openUnlocks.delete(id)) openUnlocks.add(id);
   render();
 }
-function unlockRow(id, list) {
-  const long = list.length > UNLOCKS_FOLD_ABOVE;
-  const open = openUnlocks.has(id);
-  // The button comes first, so it stays put when the list opens or folds
-  const button = long ? `<button type="button" class="toggle-steps-btn" aria-expanded="${open}" onclick="toggleUnlocks('${id}')">${open ? "Show fewer" : `+${list.length - UNLOCKS_SHOWN} more`}</button>` : "";
-  const shown = long && !open ? list.slice(0, UNLOCKS_SHOWN) : list;
-  return `<div class="req-row"><span class="req-label">Unlocks</span>${button}${shown.map(itemLink).join("")}</div>`;
+function unlockRow(id, list, open) {
+  return `<div class="req-row"><button type="button" class="toggle-steps-btn unlocks-toggle" aria-expanded="${open}" onclick="toggleUnlocks('${id}')">Unlocks (${list.length})</button>
+    ${open ? list.map(itemLink).join("") : ""}</div>`;
 }
 
-function renderCard(item, query, heading, inMindMap = false) {
+function renderCard(item, query, heading, inMindMap = false, unlocksOpen = openUnlocks.has(item.id)) {
   // heading: what the section above already says ("area" or "type")
   const done = isDone(item);
   const open = query ? !closedInSearch.has(item.id) : openStepsSet.has(item.id);
@@ -2194,24 +2192,24 @@ function renderCard(item, query, heading, inMindMap = false) {
   const desc = rich(item.desc, item.id, counter);
   const req = rich(item.req, item.id, counter);
 
-  const chips = (item.requiresGear || []).map(r => {
-    const own = reqOwned(r);
-    const ids = Array.isArray(r) ? r : [r];
-    const src = ids.map(reqSource).find(Boolean);
-    const tip = ids.map(id => isCard(id) ? `Do first: ${gearName(id)}` : `${gearName(id)}: ${gearSourceText(id)}`).join(" | ");
+  const chip = id => {
+    const own = reqHas(id), src = reqSource(id);
+    const tip = isCard(id) ? `Do first: ${gearName(id)}` : `${gearName(id)}: ${gearSourceText(id)}`;
     const link = !own && src;
     const open = link ? `a class="gear-chip need clickable" href="#${cardSlug(src)}" onclick="openLink(event, '${src}')"` : `span class="gear-chip ${own ? "have" : "need"}"`;
-    return `<${open} title="${escHtml(tip)}">${own ? "✓" : "✗"} ${escHtml(reqLabel(r))}</${link ? "a" : "span"}>`;
-  }).join("");
+    return `<${open} title="${escHtml(tip)}">${own ? "✓" : "✗"} ${escHtml(gearName(id))}</${link ? "a" : "span"}>`;
+  };
+  const chips = (item.requiresGear || []).map(r => Array.isArray(r) ?
+    `<span class="req-alternatives">${r.map(chip).join(" <i>or</i> ")}</span>` : chip(r)).join("");
 
-  // For every missing requirement: where it comes from, shown in the open
-  const howTo = (item.requiresGear || []).filter(r => !reqOwned(r)).map(r => {
-    const parts = (Array.isArray(r) ? r : [r]).map(id => {
-      if (isCard(id)) return itemLink(id); // the link already names it
+  // Required already links to prerequisite cards. Show acquisition help for gear only.
+  const howTo = (item.requiresGear || []).filter(r => !reqOwned(r)).flatMap(r => {
+    const parts = (Array.isArray(r) ? r : [r]).filter(id => !isCard(id)).flatMap(id => {
       const src = GEAR_TO_CARD[id];
-      return `<b>${escHtml(gearName(id))}</b>${src ? " " + itemLink(src) : ": " + escHtml(gearSourceText(id))}`;
+      const how = src ? itemLink(src) : escHtml(gearSourceText(id));
+      return how ? [`<b>${escHtml(gearName(id))}</b>${src ? " " : ": "}${how}`] : [];
     });
-    return `<div class="how-line">${parts.join(" <i>or</i> ")}</div>`;
+    return parts.length ? [`<div class="how-line">${parts.join(" <i>or</i> ")}</div>`] : [];
   }).join("");
   const unlocks = UNLOCKS[item.id] || [];
 
@@ -2247,7 +2245,7 @@ function renderCard(item, query, heading, inMindMap = false) {
           ${chips ? `<div class="req-row"><span class="req-label">Required</span>${chips}</div>` : ""}
           <div class="req-row"><span class="req-label">Conditions</span><span class="cond-text">${req}</span></div>
           ${howTo ? `<div class="req-row how-row"><span class="req-label">How to get</span><div class="how-list">${howTo}</div></div>` : ""}
-          ${unlocks.length ? unlockRow(item.id, unlocks) : ""}
+          ${unlocks.length ? unlockRow(item.id, unlocks, unlocksOpen) : ""}
         </div>
         ${inMindMap ? "</details>" : ""}
         <div class="item-meta">
@@ -3215,13 +3213,14 @@ const ed = {
     catch (e) { html = `<p class="ed-hint">No preview of this yet.</p>`; }
     box.innerHTML = `<h3>Preview</h3><p class="ed-hint">Click to try it. Nothing you tick here is saved.</p>${html}`;
   },
-  // A click in the preview changes only the preview: what is "done", "step", "spoiler" or "steps"
+  // A click in the preview changes only the preview.
   tryPreview(what, n) {
     const trial = draft.trial, id = draft.original || "preview";
     if (what === "done") trial.done = !(trial.done ?? checkedSet.has(id));
     if (what === "step") trial.steps.set(n, !(trial.steps.get(n) ?? subCheckedSet.has(previewStepKey(id, n))));
     if (what === "spoiler" && !trial.shown.delete(n)) trial.shown.add(n);
     if (what === "steps") trial.open = !trial.open;
+    if (what === "unlocks") trial.unlocks = !trial.unlocks;
     ed.preview();
   },
   find(key, value) {
@@ -3365,11 +3364,10 @@ const BLANK = {
 const DRAFTS = {
   card(id) {
     const it = id && ITEM_BY_ID[id];
-    if (!it) return { type: currentPack.categories[0] ? currentPack.categories[0].key : "", area: "", title: "", needs: [], gives: [], mapNote: "", req: "", desc: "", missable: "", guide: "", steps: [BLANK.step()], after: null };
+    if (!it) return { type: currentPack.categories[0] ? currentPack.categories[0].key : "", area: "", title: "", needs: [], gives: [], mapNote: "", req: "", desc: "", missable: "", guide: "", steps: [BLANK.step()] };
     return {
       type: it.type, area: it.area, title: it.title, needs: it.requiresGear.map(r => [].concat(r)), gives: [...(it.gives || [])],
-      mapNote: it.mapNote || "", req: it.req, desc: it.desc, missable: it.missable || "", guide: it.guide, steps: it.steps.map((text, n) => ({ text, was: n })),
-      after: null
+      mapNote: it.mapNote || "", req: it.req, desc: it.desc, missable: it.missable || "", guide: it.guide, steps: it.steps.map((text, n) => ({ text, was: n }))
     };
   },
   gear: () => ({ editing: null, group: "", label: "", how: "" }),
@@ -3387,7 +3385,7 @@ const DRAFTS = {
 const requirements = needs => needs.map(n => n.filter(Boolean)).filter(n => n.length).map(n => n.length === 1 ? n[0] : n);
 
 // ---- how the thing in the form will look on the page
-const newTrial = () => ({ done: null, steps: new Map(), shown: new Set(), open: true });
+const newTrial = () => ({ done: null, steps: new Map(), shown: new Set(), open: true, unlocks: false });
 const previewStepKey = (id, n) => stepKey({ id, steps: draft.data.steps.map(s => s.text.trim()).filter(Boolean) }, n);
 // Draws with the preview's own ticks and revealed spoilers, then puts the real ones back
 function withTrial(id, steps, trial, draw) {
@@ -3423,6 +3421,7 @@ function previewEvent(e) {
   if (link && link.target === "_blank") return; // the guide link opens as usual
   if (spoiler || link || at.closest("button")) e.preventDefault();
   if (spoiler) ed.tryPreview("spoiler", Number(spoiler.getAttribute("onclick").match(/,(\d+)\)/)[1]));
+  else if (at.closest(".unlocks-toggle")) ed.tryPreview("unlocks");
   else if (at.closest(".item-title")) ed.tryPreview("steps");
 }
 document.addEventListener("click", previewEvent, true);
@@ -3437,7 +3436,7 @@ const PREVIEWS = {
       guide: webLink(d.guide.trim()), steps: d.steps.map(s => s.text).filter(s => s.trim())
     };
     // the real card keeps the id; the copy shows its steps open until you fold them
-    return withTrial(item.id, item.steps, trial, () => renderCard(item, "preview", ""))
+    return withTrial(item.id, item.steps, trial, () => renderCard(item, "preview", "", false, trial.unlocks))
       .replace(/ id="item-[^"]*"/, "").replace('class="sub-checklist open"', trial.open ? 'class="sub-checklist open"' : 'class="sub-checklist"')
       + (d.gives.some(g => GEAR_BY_ID[g]) ? `<p class="ed-hint">Ticking it gives: ${escHtml(d.gives.filter(g => GEAR_BY_ID[g]).map(gearName).join(", "))}</p>` : "");
   },
@@ -3475,7 +3474,7 @@ const SAVERS = {
   card(d, original) {
     const requiresGear = requirements(d.needs);
     const card = { type: d.type, area: d.area, title: d.title, requiresGear, gives: d.gives.filter(Boolean), mapNote: d.mapNote, req: d.req, desc: d.desc, missable: d.missable, guide: d.guide.trim(), steps: d.steps };
-    ed.finish(editPack.putCard(currentPack, card, original, d.after === null ? undefined : d.after));
+    ed.finish(editPack.putCard(currentPack, card, original));
   },
   gear(d) {
     if (ed.finish(editPack.putGear(currentPack, { group: d.group, label: d.label, how: d.how }, d.editing), true)) ed.pick(null);
@@ -3755,13 +3754,10 @@ const FORMS = {
         ${edButton("✕", `ed.remove('steps', ${n})`, 'title="Remove step"')}
       </div>${edPicker(`steps.${n}.text`)}`).join("");
     const types = currentPack.categories.map(t => [t.key, t.title]);
-    const places = [...(original ? [[null, "Where it is now"]] : [[null, "At the end"]]), ["", "First"],
-      ...cardPairs().filter(([id]) => id !== original).map(([id, text]) => [id, "After " + text])];
     return `${edTitle(original ? "Edit card: " + escHtml(ITEM_BY_ID[original].title) : "Add card")}
       ${combo.field("Category", types, d.type, { path: "type", disabled: Boolean(original), title: original ? "A card keeps its category" : "" })}
       ${edField("Title (no spoilers)", "title", d.title)}
       ${combo.field("Area", asPairs(areaNames()), d.area, { path: "area" })}${areaNames().length ? "" : `<p class="ed-hint">Add an area first, with the <b>Areas</b> button.</p>`}
-      ${combo.field("Place in game order", places, d.after, { path: "after" })}
       ${edArea("Description", "desc", d.desc)}
       <fieldset><legend>Requires (cards or items)</legend>${needs}${edButton("+ Requirement", "ed.add('needs', 'need')")}</fieldset>
       ${edArea("Conditions", "req", d.req)}
