@@ -374,10 +374,13 @@ assert.strictEqual(el("filters-btn").textContent, "Filters (2)", "a closed panel
 el("area-filter").value = "all"; el("status-filter").value = "all"; render();
 assert(el("total-count").textContent.startsWith("0 / "), "the total stays visible: " + el("total-count").textContent);
 
-const editAt = head.indexOf('id="edit-menu"');
-assert(editAt > menuAt && editAt < panelAt, "an Edit menu follows More");
-for (const part of ["ed.toggle()", "pack-file", "exportChecklist()", "startNewChecklist()", "backToExample()"])
-  assert(head.indexOf(part, editAt) > editAt && head.indexOf(part, editAt) < panelAt && !head.slice(menuAt, editAt).includes(part + '"'), part + " is in the Edit menu");
+const editAt = head.indexOf('id="edit-button"');
+assert(editAt > menuAt && editAt < panelAt, "an Edit button follows More");
+assert(/id="edit-button"[^>]*onclick="ed\.toggle\(\)"/.test(head) && !head.includes('id="edit-menu"'), "one click opens edit mode, with no menu around it");
+const packAt = head.indexOf('id="pack-menu"');
+assert(packAt > editAt && packAt < panelAt, "the Pack menu follows the Edit button");
+for (const part of ["pack-file", "exportChecklist()", "startNewChecklist()", "downloadRecipeDemo()", "backToExample()"])
+  assert(head.indexOf(part, packAt) > packAt && head.indexOf(part, packAt) < panelAt && !head.slice(menuAt, packAt).includes(part + '"'), part + " is in the Pack menu");
 
 assert(head.indexOf('id="edit-bar"') > panelAt, "the edit bar is in the header, under the filters");
 assert(!html.slice(html.indexOf("</header>"), html.indexOf('<script id="data">')).includes('id="edit-bar"'), "and nowhere else");

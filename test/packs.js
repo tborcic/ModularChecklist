@@ -720,7 +720,7 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   // ---- editing happens on the page: no popup, a Cards button, Add Card on each section
   use(example());
   T.applyImport({ app: "example-game-checklist", ui: { ownedOnly: false } });
-  assert(!html.includes(">Add Card</button>\n      <button") && html.includes('id="tab-card" onclick="ed.close()">Cards</button>'), "the bar says Cards");
+  assert(!html.includes(">Add Card</button>\n      <button") && /id="tab-card"[^>]*>Cards<\/button>/.test(html), "the bar says Cards");
   assert(!/\.editor \{[^}]*position: fixed/.test(html), "the editor is part of the page");
   assert(!app().includes(">Add Card</button>"), "no Add Card outside edit mode");
   ed.toggle();
@@ -973,4 +973,458 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   assert.strictEqual(named(JSON.stringify({ pack: other })), "Other Game");
   assert.strictEqual(named('{"pack":{"config":{}}}'), "Example Game");
   assert.strictEqual(named("not json"), "Example Game");
+
+  // ---- standalone crafting catalog, recipe direction, editing and ZIP persistence
+  assert.deepStrictEqual(plain([first.pack.catalog,first.pack.recipes]), [[],[]], "older packs open without recipe files");
+  const demo = plain(call("recipeDemoPack()"));
+  assert.equal(demo.catalog.length,5);
+  assert.equal(demo.recipes.length,4);
+  assert.deepStrictEqual(plain(await call("readZip")(call("packToZip")(demo))),demo);
+  const badIcon = plain(demo);
+  badIcon.catalog[0].icon = 'data:image/svg+xml,<svg onload="alert(1)"/>';
+  assert.match(why(read(badIcon)), /PNG icon/);
+  const badSlot = plain(demo);
+  badSlot.recipes[0].slots[0].item = "item-999";
+  assert.match(why(read(badSlot)), /slot 1: choose a catalog item/);
+  const withAlternatives = plain(demo);
+  withAlternatives.recipes[0].slots[0].alternatives = ["item-3"];
+  withAlternatives.recipes[0].kind = "unordered";
+  assert.deepStrictEqual(plain(read(withAlternatives).pack.recipes[0].slots[0].alternatives), ["item-3"]);
+  assert.match(why(editPack.deleteRecipeEntry(withAlternatives,"catalog","item-3")), /Cut Oak Planks/);
+  withAlternatives.recipes[0].slots[0].alternatives.push("item-1");
+  assert.match(why(read(withAlternatives)), /distinct catalog items for alternatives/);
+  assert.match(why(editPack.deleteRecipeEntry(demo,"catalog","item-1")), /Cut Oak Planks/);
+  use(demo);
+  call("panelHidden = false; invOpen = true; filtersOpen = true; render()");
+  call("toggleRecipesView()");
+  assert.equal(el("checklist-actions").hidden,true);
+  assert.equal(el("checklist-checks").hidden,true);
+  assert.equal(el("filter-panel").style.display,"none");
+  assert.equal(el("inventory-panel").style.display,"none");
+  assert.equal(el("quick-codes").hidden,true);
+  assert.equal(el("recipe-edit-tabs").hidden,false);
+  assert.equal(el("recipe-filter-bar").hidden,false);
+  assert.match(el("recipe-filter-options").innerHTML,/Uses ingredient/);
+  assert.doesNotMatch(app(),/id="recipe-filter-bar"/);
+  assert.match(app(),/<details class="recipe-group"[^>]+data-category="Tools">/,"catalog groups start collapsed");
+  call("selectRecipeItem('item-2')");
+  const [madeFrom,usedIn] = app().split("<h4>Used in</h4>");
+  assert.match(madeFrom, /Made from.*Cut Oak Planks/s);
+  assert.match(usedIn, /Shape Sticks.*Build a Crafting Table.*Craft a Wooden Pickaxe/s);
+  for (const section of [madeFrom.split("<h4>Made from</h4>")[1],usedIn])
+    assert.match(section,/class="recipe-slot" data-item="item-\d+"[^>]+draggable="true"/s,"recipe ingredients and results are drag sources");
+  el("search").value = "tools";
+  call("render()");
+  assert.match(app(), /<details class="recipe-group"[^>]+data-category="Tools" open>/,"search opens matching groups");
+  assert.doesNotMatch(app(), /data-category="Materials"/);
+  call("recipeGroupOpen.set('Tools',false); render()");
+  assert.match(app(), /<details class="recipe-group"[^>]+data-category="Tools">/,"a manually collapsed group stays closed across renders");
+  assert.match(el("recipe-category").innerHTML, /Tools \(1\)/);
+  el("recipe-category").value = "Materials";
+  call("changeRecipeCategory()");
+  assert.match(app(), /No items match your search and category/);
+  assert.doesNotMatch(app(), /id="recipe-detail-title"/);
+  el("search").value = "oak";
+  call("onMainSearch()");
+  assert.match(app(), /data-category="Materials" open/);
+  assert.equal((app().match(/class="recipe-tile"/g) || []).length,2,"search and category narrow the catalog together");
+  assert.match(el("recipe-category").innerHTML, /All Categories \(2\)/);
+  call("recipeGridOpen = true; returnToCards()");
+  assert.equal(el("recipe-edit-tabs").hidden,true);
+  assert.equal(el("recipe-filter-bar").hidden,true);
+  assert.equal(el("checklist-actions").hidden,false);
+  assert.equal(el("filter-panel").style.display,"block","Checklist keeps its Filters panel state");
+  call("toggleRecipesView()");
+  assert.equal(el("search").value,"oak","Recipes keeps its own search");
+  assert.match(app(),/<details[^>]+id="recipe-station-grids" open/);
+  call("filtersOpen = false; panelHidden = true");
+  const searchPack = plain(demo);
+  searchPack.catalog.push({id:"item-6",name:"Uncraftable",category:"Parts"});
+  searchPack.recipes[1].slots[0].alternatives = ["item-1"];
+  searchPack.recipes[1].kind = "unordered";
+  searchPack.recipes[3].kind = "shaped";
+  searchPack.recipes.push({id:"recipe-5",title:"Cut wooden pickaxe",station:"Cutter",kind:"station",cols:2,rows:1,
+    slots:[{item:"item-3",qty:2},{item:"item-2",qty:1}],outputs:[{item:"item-5",qty:1}]});
+  use(searchPack);
+  call("toggleRecipesView()");
+  const recipeTiles = (html = app()) => [...html.matchAll(/class="recipe-tile" data-item="([^"]+)"/g)].map(match => match[1]).sort();
+  assert.match(app(),/<details[^>]+id="recipe-station-grids">[\s\S]*Crafting grid[\s\S]*Crafting table[\s\S]*Cutter/);
+  const stationTitle = name => app().split(`aria-label="${name}" data-filled=`)[1].split('class="recipe-station-board"')[0];
+  assert.ok(stationTitle("Crafting table").includes(demo.catalog[3].icon),"a matching catalog icon labels the station");
+  assert.match(stationTitle("Cutter"),/<span class="recipe-icon" aria-hidden="true">CU<\/span>/,"stations without an icon show initials");
+  const clickGrid = index => call(`placeSelectedRecipeIngredient({dataset:{station:"crafting table",index:"${index}"}})`);
+  assert.match(app(),/onclick="placeSelectedRecipeIngredient\(this\)"/);
+  clickGrid(7);
+  assert.equal(call("recipeGrids.size"),0,"an automatic recipe preview does not select an ingredient for placement");
+  assert.doesNotMatch(app(),/id="recipe-picker-box"/);
+  call("selectRecipeItem('item-3')");
+  clickGrid(7);
+  clickGrid(4);
+  assert.deepStrictEqual(plain(call("[...recipeGrids.get('crafting table')]")),[[7,"item-3"],[4,"item-3"]],
+    "one selection can fill multiple slots even when filtering hides the selected ingredient");
+  call("clearRecipeIngredientSelection()");
+  clickGrid(1);
+  assert.equal(call("recipeGrids.get('crafting table').has(1)"),false);
+  call("clearRecipeGrid('crafting table')");
+  call("setRecipeFilter('availability','none')");
+  assert.deepStrictEqual(recipeTiles(),["item-1","item-6"]);
+  call("setRecipeFilter('availability','yes')");
+  assert.deepStrictEqual(recipeTiles(),["item-2","item-3","item-4","item-5"]);
+  call("setRecipeFilter('availability','')");
+  call("setRecipeFilter('station','station:cutter')");
+  call("setRecipeFilter('kind','shaped')");
+  assert.deepStrictEqual(recipeTiles(),[],"station and pattern must match the same recipe");
+  call("setRecipeFilter('kind','')");
+  call("setRecipeFilter('ingredient','item-3')");
+  assert.deepStrictEqual(recipeTiles(),["item-5"]);
+  assert.match(el("recipe-filter-options").innerHTML,/Stick · Materials \(1\)/,"ingredient counts reflect the station filter");
+  call("setRecipeFilter('station','')");
+  call("setRecipeFilter('ingredient','')");
+  call("placeRecipeIngredient('crafting table',7,'item-3')");
+  assert.deepStrictEqual(recipeTiles(),["item-5"],"the bottom center of a crafting table accepts the pickaxe handle");
+  assert.match(stationTitle("Crafting table"),/aria-label="Clear Crafting table grid"[^>]+>×<\/button>/);
+  call("placeRecipeIngredient('crafting table',6,'item-3')");
+  assert.deepStrictEqual(recipeTiles(),[],"occupied slots must fit the same shaped recipe");
+  assert.match(app(),/data-index="6"[^>]+oncontextmenu="clearRecipeSlot\(event,this\)"/s);
+  assert.equal(call(`(() => {
+    let prevented = false;
+    clearRecipeSlot({preventDefault:() => { prevented = true; }},{dataset:{station:"crafting table",index:"6"}});
+    return prevented;
+  })()`),true,"a filled slot handles the context click");
+  assert.deepStrictEqual(recipeTiles(),["item-5"],"right-click removes only the chosen ingredient and refreshes the matches");
+  assert.match(app(),/data-index="7"[^>]+draggable="true"/s);
+  const drag = (source,target) => plain(call(`(() => {
+    const data = new Map(), dataTransfer = {
+      setData:(type,value) => data.set(type,value), getData:type => data.get(type) || ""
+    };
+    const event = {dataTransfer,preventDefault() {}};
+    startRecipeDrag(event,{dataset:${JSON.stringify(source)}});
+    const target = ${JSON.stringify(target)};
+    if (target) dropRecipeIngredient(event,{dataset:target}); else dropRecipeRemoval(event);
+    return [...recipeGrids].map(([key,grid]) => [key,[...grid].sort((a,b) => a[0]-b[0])]).sort();
+  })()`));
+  assert.deepStrictEqual(drag({recipeGridSlot:"",station:"crafting table",index:"7"},{station:"crafting table",index:"4"}),
+    [["crafting table",[[4,"item-3"]]]],"moving a slot within a station leaves the original slot empty");
+  assert.deepStrictEqual(drag({item:"item-2"},{station:"cutter",index:"1"}),
+    [["crafting table",[[4,"item-3"]]],["cutter",[[1,"item-2"]]]],"copying from a recipe adds an ingredient");
+  assert.deepStrictEqual(drag({recipeGridSlot:"",station:"crafting table",index:"4"},{station:"cutter",index:"1"}),
+    [["crafting table",[[4,"item-2"]]],["cutter",[[1,"item-3"]]]],"moving to a filled slot swaps the two ingredients");
+  assert.deepStrictEqual(drag({recipeGridSlot:"",station:"cutter",index:"1"},{station:"cutter",index:"90"}),
+    [["crafting table",[[4,"item-2"]]],["cutter",[[1,"item-3"]]]],"an invalid destination preserves both placements");
+  assert.deepStrictEqual(drag({item:"item-2"},null),
+    [["crafting table",[[4,"item-2"]]],["cutter",[[1,"item-3"]]]],"the clear button ignores catalog drops");
+  assert.deepStrictEqual(drag({recipeGridSlot:"",station:"cutter",index:"1"},null),
+    [["crafting table",[[4,"item-2"]]]],"dropping on the clear button removes only the dragged grid ingredient");
+  call("clearRecipeGrid('crafting table')");
+  call("clearRecipeGrid('cutter')");
+  call("placeRecipeIngredient('cutter',1,'item-3')");
+  assert.deepStrictEqual(recipeTiles(),[],"fixed station inputs match their recorded positions");
+  call("clearRecipeGrid('cutter')");
+  call("placeRecipeIngredient('crafting grid',3,'item-1')");
+  assert.deepStrictEqual(recipeTiles(),["item-2","item-3"],"shapeless input matches a tag alternative in any slot");
+  call("setRecipeStock('item-2',2)");
+  call("setRecipeFilter('craftable',true)");
+  assert.deepStrictEqual(recipeTiles(),[],"inventory must contain the specific ingredient placed in the grid");
+  assert.match(app(),/class="recipe-panel recipe-inventory"[^>]+ondrop="dropRecipeStock\(event\)"/s);
+  const dropIntoStock = source => plain(call(`(() => {
+    const data = new Map(), dataTransfer = {
+      setData:(type,value) => data.set(type,value), getData:type => data.get(type) || ""
+    };
+    const event = {dataTransfer,preventDefault() {},currentTarget:{classList:{remove() {}}}};
+    recipeStockOpen = false;
+    startRecipeDrag(event,{dataset:${JSON.stringify(source)}});
+    dropRecipeStock(event);
+    return [recipeStock.get("item-1"),recipeStockOpen,recipeGrids.get("crafting grid").get(3)];
+  })()`));
+  assert.deepStrictEqual(dropIntoStock({recipeGridSlot:"",station:"crafting grid",index:"3"}),
+    [1,true,"item-1"],"dropping a grid ingredient into My Ingredients opens it and leaves the grid slot populated");
+  assert.deepStrictEqual(recipeTiles(),["item-2","item-3"]);
+  assert.deepStrictEqual(dropIntoStock({item:"item-1"}),[2,true,"item-1"],"repeated drops increase the quantity");
+  call("clearRecipeGrid('crafting grid')");
+  call("setRecipeStock('item-3',1)");
+  call("setRecipeFilter('station','station:cutter')");
+  assert.deepStrictEqual(recipeTiles(),[],"the cutter recipe needs two sticks");
+  assert.match(app(),/aria-label="Decrease quantity of Stick" aria-disabled="true"/);
+  assert.match(app(),/aria-label="Increase quantity of Stick" aria-disabled="false"/);
+  call("stepRecipeStock('item-3',-1)");
+  assert.equal(call("recipeStock.get('item-3')"),1);
+  call("stepRecipeStock('item-3',1)");
+  assert.deepStrictEqual(recipeTiles(el("recipe-matches").innerHTML),["item-5"]);
+  call("stepRecipeStock('item-3',-1)");
+  assert.deepStrictEqual(recipeTiles(el("recipe-matches").innerHTML),[],"quantity buttons update the craftable results");
+  assert.equal(call(`recipeFitsGrid({kind:"shaped",cols:2,rows:1,slots:[{item:"item-2"},{item:"item-3"}]},
+    {cols:3,rows:3},new Map([[7,"item-3"],[8,"item-2"]]),null)`),true,"a shaped pattern can shift and mirror");
+  assert.equal(call(`recipeStockFits({slots:[
+    {item:"item-1",qty:1,alternatives:["item-2"]},{item:"item-2",qty:1,alternatives:["item-3"]},{item:"item-1",qty:1}
+  ]},new Map([["item-1",1],["item-2",1],["item-3",1]]))`),true,"inventory alternatives can be reassigned to avoid spending the same item twice");
+  // a search that would run too long counts as not craftable instead of freezing the page
+  // 12 slots of 2 each, 11 ingredients of 3 each: only 11 slots can ever be filled, and trying every way would take minutes
+  const started = Date.now();
+  assert.equal(call(`(() => {
+    const ids = Array.from({length:11},(_,n) => "item-" + (n + 1));
+    return recipeStockFits({slots:Array.from({length:12},() => ({item:ids[0],qty:2,alternatives:ids.slice(1)}))},new Map(ids.map(id => [id,3])));
+  })()`),false,"a recipe that cannot be filled is refused");
+  assert(Date.now() - started < 3000,"and the search gives up instead of freezing the page");
+  // dragging shows just the item's icon
+  {
+    const shown = [], icon = {offsetWidth:32,offsetHeight:24};
+    const element = {dataset:{item:"item-2"},querySelector:selector => selector === ".recipe-icon" ? icon : null};
+    call("startRecipeDrag")({dataTransfer:{setData() {},setDragImage:(image,x,y) => shown.push([image === icon,x,y])}},element);
+    assert.deepStrictEqual(shown,[[true,16,12]],"the drag picture is the icon, held by its middle");
+  }
+  // items say where they are found and what they are, and the checklist's Areas form manages the areas
+  {
+    const about = plain(demo);
+    about.catalog[0].areas = ["Forest"];
+    about.catalog[0].description = "Chop it <b>down</b>.";
+    use(about);
+    call("toggleRecipesView()");
+    call("selectRecipeItem('item-1')");
+    assert.match(app(),/Where to get it: <span class="recipe-areas"><span><span class="tag tint-gold">Forest<\/span><\/span>/,"the area shows as in the checklist");
+    assert(app().includes("Chop it &lt;b&gt;down&lt;/b&gt;.") && !app().includes("<b>down</b>"),"the description is text");
+    // in edit mode the selected item has an Edit button that opens it
+    assert(!app().includes("openRecipeEditor('catalog','item-1')"),"no Edit button outside edit mode");
+    ed.toggle();
+    assert(app().includes(`onclick="openRecipeEditor('catalog','item-1')">Edit</button>`),"edit mode adds an Edit button to the selected item");
+    call("openRecipeEditor('catalog','item-1')");
+    assert.deepStrictEqual([E.state().draft.kind,E.state().draft.original],["catalog","item-1"],"which opens that item in the Catalog form");
+    ed.toggle(); ed.toggle(); ed.toggle();
+    // the Area filter narrows the catalog, and its counts ignore itself
+    assert.match(el("recipe-filter-options").innerHTML,/All Areas \(5\)[\s\S]*Forest \(1\)[\s\S]*Crafting \(4\)[\s\S]*No Area \(0\)/,"every area says how many items it holds");
+    call("setRecipeFilter('area','area:Forest')");
+    assert.deepStrictEqual(recipeTiles(),["item-1"],"only items found in that area");
+    assert.match(el("recipe-filter-options").innerHTML,/Crafting \(4\)/,"the area box does not count itself");
+    call("setRecipeFilter('area','area:Crafting')");
+    assert.deepStrictEqual(recipeTiles(),["item-2","item-3","item-4","item-5"]);
+    call("setRecipeFilter('area','no-area')");
+    assert.deepStrictEqual(recipeTiles(),[],"no item is without an area here");
+    call("setRecipeFilter('area','')");
+    const noAreas = plain(demo); noAreas.areas = []; noAreas.catalog.forEach(item => { delete item.areas; });
+    use(noAreas); call("toggleRecipesView()");
+    assert(!el("recipe-filter-options").innerHTML.includes("All Areas"),"a pack with no areas has no Area box");
+    use(about); call("toggleRecipesView()");
+    // an item can be found in several areas; the older single "area" still loads
+    {
+      const legacy = plain(about); legacy.catalog[0].area = "Forest"; delete legacy.catalog[0].areas;
+      assert.deepStrictEqual(plain(call("readPack")(legacy).pack.catalog[0].areas),["Forest"],"the older single area becomes a list");
+      const multi = plain(about); multi.catalog[0].areas = ["Forest","Crafting"];
+      use(multi); call("toggleRecipesView()"); call("selectRecipeItem('item-1')");
+      assert.match(app(),/Where to get it: <span class="recipe-areas"><span><span class="tag tint-gold">Forest<\/span><\/span><span><span class="tag tint-blue">Crafting<\/span><\/span><\/span>/,"every area shows");
+      call("setRecipeFilter('area','area:Crafting')");
+      assert(recipeTiles().includes("item-1"),"the Area filter finds an item by any of its areas");
+      call("setRecipeFilter('area','')");
+      call("openRecipeEditor('catalog','item-1')");
+      assert.equal((el("editor").innerHTML.match(/aria-label="Area \(type to search\)"/g) || []).length,2,"the form has a box for each area");
+      E.ed.close(); call("returnToCards()");
+      use(about); call("toggleRecipesView()");
+    }
+    const unknown = plain(about); unknown.catalog[0].areas = ["Nowhere"];
+    assert(call("readPack")(unknown).errors.some(text => /area “Nowhere” is not one of/.test(text)),"an item cannot be found in an area the checklist lacks");
+    const long = plain(about); long.catalog[0].description = "x".repeat(501);
+    assert(call("readPack")(long).errors.some(text => /description: use at most 500/.test(text)));
+    call("openRecipeEditor('catalog','item-1')");
+    assert(el("editor").innerHTML.includes("Where to get it (areas)") && el("editor").innerHTML.includes("Description (optional)"));
+    assert.deepStrictEqual([plain(draftData().areas),draftData().description],[["Forest"],"Chop it <b>down</b>."],"the form starts from what is saved");
+    call("ed.open('area')");
+    assert(el("editor").innerHTML.includes("Add area") && el("tab-area-recipes").classList !== undefined,"Recipes opens the same Areas form");
+    commit(E.editPack.putArea(pack(),{name:"Wood"},"Forest"));
+    assert.deepStrictEqual(plain(pack().catalog[0].areas),["Wood"],"renaming an area follows its items");
+    assert.match(why(E.editPack.deleteArea(pack(),"Wood")),/the item “Oak Log” is found in it/,"an area with items stays");
+    E.ed.close(); call("returnToCards()");
+  }
+  // item categories have colours, and the catalog and recipe forms have previews
+  {
+    const colored = plain(demo);
+    colored.itemcategories = [{name:"Materials",color:"gold"},{name:"Tools",color:"#12ab9f"}];
+    use(colored);
+    assert.deepStrictEqual(plain(pack().itemcategories.map(c => c.name)),["Materials","Tools","Stations"],"a category only items use is added after the listed ones");
+    call("toggleRecipesView()");
+    assert.match(app(),/<summary[^>]*><span class="tag tint-gold">Materials<\/span> <small>/,"groups show their colour");
+    assert.match(app(),/<span class="tag tint-custom" style="--c:#12ab9f">Tools<\/span>/,"a picked colour too");
+    const bad = plain(colored); bad.itemcategories[0].color = "teal";
+    assert(call("readPack")(bad).errors.some(text => /Item category 1: color should be/.test(text)),"a colour has to be one the page knows");
+    const twice = plain(colored); twice.itemcategories.push({name:"Tools"});
+    assert(call("readPack")(twice).errors.some(text => /there is already a category called “Tools”/.test(text)));
+    call("ed.open('itemcat')");
+    assert(el("editor").innerHTML.includes("Item Categories") && el("editor").innerHTML.includes('class="ed-hex"'),"the Categories form has the same colour picker");
+    assert(el("ed-preview").innerHTML.includes("(0 items)"),"and a preview");
+    commit(E.editPack.putItemCategory(pack(),{name:"Raw",color:"red"},"Materials"));
+    assert.deepStrictEqual(plain(pack().itemcategories[0]),{name:"Raw",color:"red"});
+    assert.equal(pack().catalog.filter(item => item.category === "Raw").length,3,"renaming a category follows its items");
+    assert.match(why(E.editPack.deleteItemCategory(pack(),"Raw")),/is in it/,"a category with items stays");
+    commit(E.editPack.putItemCategory(pack(),{name:"Empty"},null));
+    commit(E.editPack.deleteItemCategory(pack(),"Empty"));
+    call("openRecipeEditor('catalog','item-1')");
+    assert(el("ed-preview").innerHTML.includes("Oak Log") && el("ed-preview").innerHTML.includes("recipe-tile"),"the catalog form previews the item");
+    call("openRecipeEditor('recipe')");
+    call("editRecipeSlot(0,'item-2')");
+    E.ed.set("outputs.0.item","item-3");
+    E.ed.preview();
+    assert(el("ed-preview").innerHTML.includes("recipe-entry") && el("ed-preview").innerHTML.includes("Stick"),"the recipe form previews the recipe");
+    assert(!el("ed-preview").innerHTML.includes("selectRecipeItem") && !el("ed-preview").innerHTML.includes("startRecipeDrag"),"and its items do nothing when clicked");
+    E.ed.close(); call("returnToCards()");
+  }
+  // stations are their own list: recipes choose one, and its grid is the most a recipe there can use
+  {
+    use(demo);
+    const same = [{name:"Crafting grid",cols:2,rows:2},{name:"Crafting table",cols:3,rows:3}];
+    assert.deepStrictEqual(plain(pack().stations),same);
+    const bare = plain(demo); delete bare.stations;
+    assert.deepStrictEqual(plain(call("readPack")(bare).pack.stations),same,"a pack without stations gets them from its recipes");
+    const small = plain(demo); small.stations[1].cols = 2;
+    assert(call("readPack")(small).errors.some(text => /its grid is larger than the Crafting table station's \(2 × 3\)/.test(text)),"a recipe cannot be bigger than its station");
+    const twice = plain(demo); twice.stations.push({name:"crafting TABLE",cols:1,rows:1});
+    assert(call("readPack")(twice).errors.some(text => /there is already a station called/.test(text)));
+    call("toggleRecipesView()");
+    if (E.state().editMode) E.ed.toggle();
+    assert(!app().includes("editStation("),"no station Edit button outside edit mode");
+    E.ed.toggle();
+    assert.match(app(),/data-station="crafting table" onclick="editStation\(this\.dataset\.station\)">✎<\/button>/,"edit mode puts an Edit button on each crafting grid");
+    call("editStation")("crafting table");
+    assert.deepStrictEqual([E.state().draft.kind,E.state().draft.data.editing],["station","Crafting table"],"which opens that station in the Stations form");
+    E.ed.close(); E.ed.toggle();
+    call("openRecipeEditor('recipe')");
+    assert(el("editor").innerHTML.includes('aria-label="Station"') && !el("editor").innerHTML.includes("Station (optional)"),"a recipe chooses its station instead of typing one");
+    call("chooseRecipeStation")("Crafting grid");
+    assert.deepStrictEqual([draftData().station,draftData().rows,draftData().cols],["Crafting grid",2,2],"an empty grid takes the station's size");
+    call("ed.open('station')");
+    assert(el("editor").innerHTML.includes("Add station") && el("editor").innerHTML.includes("number-stepper") && el("editor").innerHTML.includes("uploadRecipeIcon"),"the Stations form has the same steppers and icon upload");
+    assert(el("ed-preview").innerHTML.includes("recipe-station-board"),"and a preview of the grid");
+    commit(E.editPack.putStation(pack(),{name:"Workbench",cols:3,rows:3},"Crafting table"));
+    assert(pack().recipes.some(recipe => recipe.station === "Workbench") && !pack().recipes.some(recipe => recipe.station === "Crafting table"),"renaming a station follows its recipes");
+    assert.match(why(E.editPack.deleteStation(pack(),"Workbench")),/is made there/,"a station with recipes stays");
+    assert.match(why(E.editPack.putStation(pack(),{name:"workbench",cols:2,rows:2},null)),/already a station/);
+    // a station's icon can be chosen from the catalog, in a box that starts filtered by the station's name
+    {
+      const named = index => {
+        call("ed.open('station')"); E.ed.pick(index);
+        const n = el("editor").innerHTML.match(/aria-label="Icon from the catalog"[^>]*data-combo="(\d+)"/)[1];
+        return { dataset: { combo: n }, value: "", nextElementSibling: { hidden: true, innerHTML: "", querySelector: () => null }, setAttribute() {}, select() {} };
+      };
+      const api = call("combo");
+      commit(E.editPack.putStation(pack(),{name:"Stick",cols:1,rows:1},null));
+      let input = named(pack().stations.length - 1); // Stick: a catalog item has that name
+      api.open(input);
+      assert.equal(input.value,"Stick","the box starts with the station's name typed in");
+      assert(input.nextElementSibling.innerHTML.includes(">Stick") && !input.nextElementSibling.innerHTML.includes("Oak Log"),"so only the items that match come first");
+      api.choose(input,0);
+      assert.deepStrictEqual([E.state().draft.data.item,E.state().draft.data.icon],["item-3",""],"choosing one ties the station to that item");
+      assert(call("draftStationIcon")(E.state().draft.data).includes(demo.catalog[2].icon),"and it wears that item's icon");
+      assert(el("editor").innerHTML.includes("Remove icon"),"which can be removed again");
+      input = named(0); // Crafting grid: nothing in the catalog is named like it
+      api.open(input);
+      assert(input.value === "" && input.nextElementSibling.innerHTML.includes("Oak Log"),"with no match the box offers every item");
+      commit(E.editPack.putStation(pack(),{name:"Stick",cols:1,rows:1,item:"item-3"},"Stick"));
+      assert.equal(pack().stations.at(-1).item,"item-3");
+      assert(call("stationIcon")("Stick").includes(demo.catalog[2].icon),"a tied station wears its item's icon");
+      commit(E.editPack.putRecipeEntry(pack(),"catalog",{name:"Spare Badge",category:"Tools",icon:demo.catalog[0].icon},null));
+      const badgeId = pack().catalog.at(-1).id;
+      commit(E.editPack.putStation(pack(),{name:"Stick",cols:1,rows:1,item:badgeId},"Stick"));
+      assert.match(why(E.editPack.deleteRecipeEntry(pack(),"catalog",badgeId)),/This item is the icon of Stick/,"an item a station is tied to stays");
+      const lost = plain(pack()); lost.stations.at(-1).item = "item-99";
+      assert(call("readPack")(lost).errors.some(text => /item is not in the catalog/.test(text)),"a station cannot be tied to an item that is not there");
+      commit(E.editPack.deleteStation(pack(),"Stick"));
+    }
+    const stationIcon = demo.catalog[0].icon;
+    commit(E.editPack.putStation(pack(),{name:"Spare",cols:1,rows:1,icon:stationIcon},null));
+    assert.equal(pack().stations.at(-1).icon,stationIcon,"a station keeps an icon of its own");
+    assert(call("stationIcon")("Spare").includes(stationIcon),"and wears it");
+    const badIcon = plain(demo); badIcon.stations[0].icon = "data:image/png;base64,AAAA";
+    assert(call("readPack")(badIcon).errors.some(text => /Station 1: use a small PNG icon/.test(text)),"an icon has to be a small PNG");
+    commit(E.editPack.deleteStation(pack(),"Spare"));
+    E.ed.close(); call("returnToCards()");
+  }
+  // saving a recipe that widens a station keeps the ingredients you placed in the same cells
+  use(demo);
+  call("toggleRecipesView()");
+  call("placeRecipeIngredient('crafting table',4,'item-3')");
+  commit(E.editPack.putStation(pack(),{name:"Crafting table",cols:4,rows:3},"Crafting table"));
+  assert.deepStrictEqual(plain(call("[...recipeGrids.get('crafting table')]")),[[5,"item-3"]],"row 2, column 2 stays row 2, column 2");
+  use(demo);
+  call("toggleRecipesView()");
+  call("openRecipeEditor('catalog')");
+  assert(el("editor").innerHTML.indexOf("New item") < el("editor").innerHTML.indexOf('id="ed-list"'), "the catalog form is above its list");
+  assert.deepStrictEqual([el("load-pack").textContent,el("export-pack").textContent,el("new-pack").textContent],["Load Pack","Export Pack","New Pack"],
+    "in Recipes the pack buttons name the whole pack");
+  assert.deepStrictEqual([el("demo-pack").hidden,el("recipe-edit-tabs").hidden,el("edit-button").ariaPressed],[false,false,"true"],
+    "Recipes shows its edit tabs and the demo pack, and the Edit button is pressed");
+  ed.set("name","Test Head"); ed.set("category","Parts");
+  ed.save();
+  assert.equal(pack().catalog.at(-1).name,"Test Head");
+  call("openRecipeEditor('recipe')");
+  assert.equal((el("editor").innerHTML.match(/class="recipe-stock-stepper number-stepper"/g) || []).length,4,"columns, rows and both quantities use the − / + stepper");
+  assert(!/<label>Quantity<input/.test(el("editor").innerHTML),"no bare number box with the browser's arrows");
+  {
+    const changed = [], marks = [];
+    const input = {value:"1",valueAsNumber:1,min:"1",max:"3",oninput() { changed.push(this.value); }};
+    const buttons = [0,1].map(n => ({setAttribute:(k,v) => { marks[n] = v; }}));
+    const box = {querySelector:() => input,querySelectorAll:() => buttons};
+    const step = change => call("stepNumber")({parentElement:box},change);
+    step(1); step(1); step(1);
+    assert.deepStrictEqual([input.value,changed.length,marks[1]],[3,2,"true"],"+ stops at the largest value and says so");
+    step(-1); step(-1); step(-1);
+    assert.deepStrictEqual([input.value,marks[0]],[1,"true"],"− stops at the smallest value");
+  }
+  // the whole catalog is beside the form, groups folded, and an item can be put in the selected slot
+  assert.match(el("editor").innerHTML,/<div class="ed-layout recipe-edit-layout"><aside class="recipe-panel recipe-catalog ed-catalog"/);
+  assert(el("editor").innerHTML.includes('data-item="item-5"') && !/<details class="recipe-group"[^>]* open>/.test(el("editor").innerHTML),"every item is listed, folded by category");
+  call("filterEditorItems")("name","pick");
+  assert(el("ed-items").innerHTML.includes('data-item="item-5"') && !el("ed-items").innerHTML.includes('data-item="item-3"') && / open>/.test(el("ed-items").innerHTML),
+    "filtering by name narrows the list and opens its groups");
+  call("filterEditorItems")("name","");
+  call("selectEditorItem")("item-3");
+  assert.match(el("ed-items").innerHTML,/data-item="item-3" aria-pressed="true"/,"one click selects an item, as in Recipes");
+  assert(el("ed-items").innerHTML.includes("Clear selection"),"and says which one is selected");
+  call("chooseRecipeSlot")(0);
+  call("chooseRecipeSlot")(2);
+  assert.deepStrictEqual([draftData().slots[0].item,draftData().slots[2].item],["item-3","item-3"],"one selection fills several slots");
+  call("selectEditorItem")("item-3");
+  call("chooseRecipeSlot")(5);
+  assert.deepStrictEqual([draftData().slots[5].item,E.state().draft.slot],["",5],"with nothing selected a click only selects the slot");
+  assert.match(el("editor").innerHTML,/aria-label="Clear ingredient grid"/,"a filled grid has an ×");
+  assert.match(el("editor").innerHTML,/data-editor-slot="0" draggable="true"/,"filled slots can be dragged");
+  assert.match(el("editor").innerHTML,/data-editor-slot="5" onkeydown|data-editor-slot="5"\s+oncontextmenu/,"empty slots cannot");
+  {
+    let prevented = 0;
+    const event = { preventDefault() { prevented++; } };
+    call("clearEditorSlot")(event,2);
+    assert.deepStrictEqual([draftData().slots[2].item,prevented],["",1],"right click empties a filled slot");
+    call("clearEditorSlot")(event,2);
+    assert.strictEqual(prevented,1,"and leaves an empty one to the browser's own menu");
+    const transfer = data => ({ types:Object.keys(data),getData:type => data[type] || "" });
+    call("dropEditorRemoval")({ preventDefault() {},dataTransfer:transfer({"application/x-checklist-editor-slot":"0"}) });
+    assert.equal(draftData().slots[0].item,"","dropping a slot's item on the × removes it");
+    call("placeEditorItem")("item-3",0);
+    call("dropEditorRemoval")({ preventDefault() {},dataTransfer:transfer({"application/x-checklist-catalog-item":"item-5"}) });
+    assert.equal(draftData().slots[0].item,"item-3","a catalog item dropped on the × changes nothing");
+    call("placeEditorItem")("item-5",1);
+    call("dropEditorSlot")({ preventDefault() {},dataTransfer:transfer({"application/x-checklist-catalog-item":"item-3","application/x-checklist-editor-slot":"0"}) },1);
+    assert.deepStrictEqual([draftData().slots[0].item,draftData().slots[1].item],["item-5","item-3"],"dragging between slots swaps them");
+    call("clearEditorGrid")();
+    assert(draftData().slots.every(cell => !cell.item),"the × empties the whole grid");
+    assert.doesNotMatch(el("editor").innerHTML,/aria-label="Clear ingredient grid"/,"an empty grid has no ×");
+  }
+  call("placeEditorItem")("item-2",4);
+  assert.deepStrictEqual([draftData().slots[4].item,E.state().draft.slot],["item-2",4],"a drop says which slot, and selects it");
+  call("placeEditorItem")("nonsense");
+  assert.equal(draftData().slots[4].item,"item-2","an unknown item changes nothing");
+  call("dropEditorSlot")({dataTransfer:{getData:type => type === "application/x-checklist-catalog-item" ? "item-5" : ""},preventDefault() {}},1);
+  assert.equal(draftData().slots[1].item,"item-5","dragging an item onto a slot places it");
+  call("openRecipeEditor('catalog')");
+  assert.doesNotMatch(el("editor").innerHTML,/ed-catalog/,"the catalog form has no side list");
+  call("openRecipeEditor('recipe')");
+  call("editRecipeSlot(0,'item-3')");
+  call("editRecipeSlot(4,'item-2')");
+  call("resizeRecipeGrid('cols',{value:'2'})");
+  assert.equal(draftData().slots[3].item,"item-2","resizing preserves row and column");
+  ed.set("outputs.0.item","item-6");
+  ed.set("outputs.0.qty","2");
+  ed.save();
+  const recipe = pack().recipes.at(-1);
+  assert.deepStrictEqual(plain([recipe.title,recipe.cols,recipe.rows,recipe.outputs[0]]),
+    ["Test Head",2,3,{item:"item-6",qty:2}]);
+  assert.equal(recipe.slots[1],null,"empty grid slots round-trip as null");
+  assert.equal(JSON.parse(store.checklist_pack).pack.recipes.length,5,"recipes persist with the current pack");
+  call("backToExample()");
+  assert.equal(pack().catalog.length,0,"the demo does not change the main example");
 };

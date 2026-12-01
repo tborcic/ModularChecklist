@@ -46,6 +46,11 @@
       display: flex; flex-wrap: wrap; justify-content: space-between;
       align-items: center; gap: 1rem; margin-bottom: 1rem;
     }
+    .section-nav { display:flex; gap:.3rem; padding:.25rem; border:1px solid var(--border); border-radius:10px; background:var(--bg) }
+    .section-nav .btn-secondary { background:transparent; border-color:transparent; padding:.4rem .8rem }
+    .section-nav .btn-secondary[aria-pressed=true] { background:var(--surface-hover); border-color:var(--accent) }
+    .view-controls, .edit-view, .recipe-filter-options { display:contents }
+    .view-controls[hidden], .edit-view[hidden], .filter-checks[hidden], .recipe-filter-bar[hidden] { display:none }
 
     h1 {
       font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em;
@@ -275,6 +280,111 @@
     .path-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .35rem }
     .path-branch { margin-inline-start: calc(var(--depth, 1) * 1rem); padding-inline-start: .65rem; border-inline-start: 2px solid var(--border) }
     .codes-list { display: grid; gap: 0.3rem; }
+    .recipe-content { margin-top:.9rem }
+    .recipe-filter-bar { display:flex; flex-wrap:wrap; align-items:end; gap:.6rem; margin-top:.75rem }
+    .recipe-filter-bar .ed-field { flex:1 1 9rem; min-width:0; margin:0 }
+    .recipe-filter-bar .filter-toggle { flex:0 1 auto }
+    .recipe-inventory, .recipe-stations { margin-bottom:.9rem }
+    .recipe-inventory.drop-ready { border-color:var(--accent); background:var(--surface-hover) }
+    .recipe-inventory summary, .recipe-stations summary { cursor:pointer; font-weight:700 }
+    .recipe-inventory summary small, .recipe-stations summary small { color:var(--muted); font-weight:400 }
+    .recipe-inventory p,.recipe-stations p { margin:.45rem 0 }
+    .recipe-stock { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem; margin:.65rem 0 }
+    .recipe-stock-item { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; max-width:100%; border:1px solid var(--border); border-radius:8px; padding:.35rem .45rem; font-size:.8rem; overflow-wrap:anywhere }
+    .recipe-stock-item .recipe-icon { width:24px; height:24px }
+    .recipe-stock-label, .recipe-stock-tools { display:flex; align-items:center; gap:.4rem }
+    .recipe-stock-label { min-width:0 }
+    .recipe-stock-stepper { display:inline-flex; align-items:stretch; border:1px solid var(--border); border-radius:8px; background:var(--bg) }
+    .recipe-stock-stepper:focus-within { border-color:var(--accent) }
+    .recipe-stock-step { width:2.1rem; min-height:2.1rem; border:0; background:transparent; color:var(--text); cursor:pointer; font:inherit; font-size:1.15rem; line-height:1 }
+    .recipe-stock-step:first-child { border-radius:7px 0 0 7px }
+    .recipe-stock-step:last-child { border-radius:0 7px 7px 0 }
+    .recipe-stock-step:hover:not([aria-disabled=true]) { background:var(--surface-hover); color:var(--accent) }
+    .recipe-stock-step[aria-disabled=true] { color:var(--muted); opacity:.55; cursor:default }
+    .recipe-stock-stepper input { appearance:textfield; width:4.35rem; min-width:0; padding:0 .25rem; border:0; border-inline:1px solid var(--border); background:transparent; color:var(--text); font:inherit; font-weight:700; font-variant-numeric:tabular-nums; text-align:center }
+    .recipe-stock-stepper input::-webkit-inner-spin-button, .recipe-stock-stepper input::-webkit-outer-spin-button { appearance:none; margin:0 }
+    .recipe-stock-remove.btn-secondary { padding:.35rem .55rem }
+    .recipe-station-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 12rem),1fr)); gap:.55rem; margin-top:.65rem }
+    .recipe-station { min-width:0; padding:.6rem; background:var(--bg); border:1px solid var(--border); border-radius:8px }
+    .recipe-station[data-filled="true"] { border-color:var(--accent) }
+    .recipe-station-head { display:flex; align-items:flex-start; justify-content:space-between; gap:.35rem; margin-bottom:.4rem; overflow-wrap:anywhere }
+    .recipe-station-name { display:flex; align-items:center; gap:.45rem; min-width:0 }
+    .recipe-station-name .recipe-icon { width:26px; height:26px; font-size:.72rem }
+    .recipe-station-clear.btn-secondary { flex:none; width:26px; height:26px; display:grid; place-items:center; padding:0; font-size:1.1rem; line-height:1 }
+    .recipe-station-board { overflow-x:auto; padding:.15rem }
+    .recipe-station-board .recipe-slot { background:var(--surface); color:var(--muted) }
+    .recipe-station-board .recipe-slot:hover { color:var(--text) }
+    .recipe-picker { min-width:0; margin-top:.55rem }
+    .recipe-picker .combo-list { min-width:min(16rem, 72vw); overflow-wrap:anywhere }
+    .recipe-match-count { margin-bottom:.55rem; color:var(--muted); font-size:.84rem }
+    .recipe-browser { display:grid; grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr); gap:1rem; align-items:start }
+    .recipe-panel { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:.85rem; min-width:0 }
+    .recipe-catalog { max-height:72vh; overflow:auto }
+    /* one thin dark scrollbar for every scrolling box: lists, menus, panels and the page */
+    * { scrollbar-width:thin; scrollbar-color:var(--muted) transparent; scrollbar-color:color-mix(in srgb,var(--accent) 70%,var(--border)) transparent }
+    @supports not (scrollbar-color: red transparent) {
+      *::-webkit-scrollbar { width:9px; height:9px }
+      *::-webkit-scrollbar-thumb { background:var(--muted); background-clip:padding-box; border:2px solid transparent; border-radius:8px }
+      *::-webkit-scrollbar-thumb:hover { background-color:var(--accent) }
+    }
+    .recipe-group { border:1px solid var(--border); border-radius:8px; background:var(--bg) }
+    .recipe-group + .recipe-group { margin-top:.45rem }
+    .recipe-group summary { padding:.45rem .6rem; font-size:.85rem; font-weight:700; cursor:pointer; overflow-wrap:anywhere }
+    .recipe-group summary::marker { color:var(--accent) }
+    .recipe-group summary small { color:var(--muted); font-weight:400 }
+    .recipe-group .recipe-tiles { padding:0 .45rem .45rem }
+    .recipe-placement { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; font-size:.85rem }
+    .recipe-tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:.4rem }
+    .recipe-tile { display:grid; justify-items:center; gap:.3rem; width:100%; min-width:0; text-align:center; font-size:.72rem; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:.35rem; cursor:pointer; overflow-wrap:anywhere }
+    .recipe-tile:is(:hover,[aria-pressed=true]), .recipe-slot:is(:hover,[aria-pressed=true]) { border-color:var(--accent); background:var(--surface-hover) }
+    .recipe-icon { width:32px; height:32px; display:inline-grid; place-items:center; flex:none; object-fit:contain; border-radius:6px; background:#2b2347; color:#e9d5ff; font-size:.8rem; font-weight:700 }
+    img.recipe-icon { image-rendering:pixelated }
+    .recipe-icon-frame { display:block; overflow:hidden }
+    .recipe-icon-frame img { display:block; width:100%; height:auto; image-rendering:pixelated }
+    .recipe-item-heading { display:flex; align-items:center; gap:.55rem; margin-bottom:.8rem; overflow-wrap:anywhere }
+    .recipe-item-heading h3 { line-height:1.2 }
+    .recipe-item-heading .btn-secondary { margin-inline-start:auto; flex:none }
+    .recipe-item-heading small,.recipe-panel p { color:var(--muted); font-size:.84rem }
+    .recipe-direction + .recipe-direction { margin-top:1rem }
+    .recipe-direction h4 { margin-bottom:.4rem }
+    .recipe-entry { padding:.65rem; border:1px solid var(--border); border-radius:8px; margin:.4rem 0; overflow-wrap:anywhere }
+    .recipe-entry small { color:var(--muted) }
+    .recipe-entry .recipe-note { margin-top:.4rem }
+    .recipe-choices { margin-top:.45rem; color:var(--muted); font-size:.8rem }
+    .recipe-choices summary { cursor:pointer }
+    .recipe-choices ul { margin:.4rem 0 0; padding-inline-start:1.2rem; max-height:12rem; overflow:auto }
+    .recipe-choices li { margin:.3rem 0 }
+    .recipe-option-links { display:flex; flex-wrap:wrap; gap:.3rem; padding:.2rem 0 }
+    .recipe-pattern { display:flex; align-items:center; gap:.5rem; margin:.55rem 0 .15rem; overflow-x:auto; padding:.15rem }
+    .recipe-grid { display:grid; grid-template-columns:repeat(var(--cols),36px); gap:3px; flex:none }
+    .recipe-slot { width:36px; height:36px; position:relative; border:1px solid var(--border); border-radius:5px; background:var(--bg); display:grid; place-items:center; color:var(--text); padding:0 }
+    button.recipe-slot { cursor:pointer }
+    .recipe-slot[draggable=true], .recipe-tile[draggable=true] { cursor:grab }
+    .recipe-slot[draggable=true]:active, .recipe-tile[draggable=true]:active { cursor:grabbing }
+    .recipe-slot .recipe-icon { width:29px; height:29px }
+    .recipe-slot b { position:absolute; right:1px; bottom:0; font-size:.67rem; text-shadow:0 1px 3px #000; background:var(--bg); border-radius:3px; padding:0 2px }
+    .recipe-results { display:grid; gap:.25rem; min-width:100px }
+    .recipe-result { display:flex; align-items:center; gap:.25rem; font-size:.75rem }
+    .recipe-editor-grid { overflow-x:auto; padding:.2rem }
+    .recipe-editor-grid .recipe-slot { color:var(--muted) }
+    .recipe-dims { display:flex; flex-wrap:wrap; gap:.5rem; margin:.5rem 0 }
+    .recipe-dims label { display:grid; gap:.25rem; font-size:.82rem }
+    .recipe-dims input { width:5rem; padding:.35rem; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:6px }
+    .recipe-station-edit.btn-secondary { flex:none; width:26px; height:26px; display:grid; place-items:center; padding:0; font-size:1rem; line-height:1; margin-inline-start:auto }
+    .recipe-number { display:grid; gap:.25rem; font-size:.82rem }
+    .recipe-item-about { margin:-.3rem 0 .8rem }
+    .recipe-areas { display:inline-flex; flex-wrap:wrap; gap:.25rem; vertical-align:middle }
+    .recipe-item-about p { margin:.25rem 0 }
+    .recipe-description { white-space:pre-line }
+    .recipe-dims .recipe-station-clear { align-self:end; margin-inline-start:auto }
+    .recipe-edit-layout { justify-content:flex-start; flex-wrap:wrap }
+    .recipe-edit-layout > .ed-sheet { flex:1 1 26rem }
+    .recipe-edit-layout > .ed-preview { flex:0 1 20rem; min-width:16rem }
+    .recipe-edit-layout > .ed-catalog { flex:0 1 20rem; position:sticky; top:var(--ed-top,.5rem); max-height:calc(100vh - var(--ed-top,.5rem) - 1rem); display:grid; gap:.5rem; align-content:start }
+    .ed-catalog .ed-field { margin:0 }
+    @media(max-width:760px) { .recipe-edit-layout > .ed-catalog { position:static; max-height:40vh; width:100%; max-width:640px; margin:0 auto 1rem } }
+    .recipe-dims .recipe-stock-stepper input { width:3.4rem; padding:0 .2rem; border:0; border-inline:1px solid var(--border); border-radius:0; background:transparent }
+    @media(max-width:720px) { .recipe-browser { grid-template-columns:1fr } .recipe-catalog { max-height:45vh } }
     .code-row { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; align-items: baseline; justify-content: space-between; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.7rem; font-size: 0.9rem; }
     .code-row.done { opacity: 0.55; }
     .code-note { display: block; font-size: 0.75rem; color: var(--muted); }
@@ -284,6 +394,8 @@
     .menu { position: relative; }
     .menu summary { list-style: none; cursor: pointer; background: var(--surface); border: 1px solid var(--border); padding: 0.55rem 0.85rem; border-radius: 8px; font-size: 0.85rem; user-select: none; }
     .menu summary::-webkit-details-marker { display: none; }
+    /* buttons and menu buttons are one family: same font and height */
+    button.btn-secondary, button.reset-btn, .menu summary { font-family: inherit; line-height: 1.3; box-sizing: border-box; }
     .menu-list { position: absolute; z-index: 150; top: calc(100% + 4px); right: 0; display: grid; gap: 0.35rem; min-width: 13rem; padding: 0.5rem; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
     .menu-list button { text-align: left; }
     .filter-panel { margin-top: 0.7rem; max-height: 60vh; overflow-y: auto; }
@@ -466,40 +578,58 @@
 <header>
   <div class="container">
     <div class="top-bar">
-      <h1><button type="button" class="cards-home" id="game-name" title="Back to Cards" onclick="returnToCards(true)"></button> <span class="badge">Checklist</span> <span class="version" id="app-version"></span> <span class="total-count" id="total-count"></span> <span class="version" id="pack-state"></span></h1>
+      <h1><button type="button" class="cards-home" id="game-name" title="Back to Cards" onclick="returnToCards(true)"></button> <span class="badge" id="checklist-badge">Checklist</span> <span class="version" id="app-version"></span> <span class="total-count" id="total-count"></span> <span class="version" id="pack-state"></span></h1>
+      <nav class="section-nav" aria-label="Sections">
+        <button type="button" class="btn-secondary" id="checklist-view" aria-pressed="true" onclick="returnToCards(true)">Checklist</button>
+        <button type="button" class="btn-secondary" id="recipes-view" aria-pressed="false" onclick="if (!recipesView) toggleRecipesView()">Recipes</button>
+      </nav>
     </div>
 
     <div class="controls main-controls">
-      <input type="search" id="search" placeholder="Search item, location, step, or required item..." oninput="render()" />
-      <button class="btn-secondary" id="mind-view" aria-pressed="false" onclick="toggleMindView()">Mind Map</button>
-      <button class="btn-secondary" id="map-view" onclick="toggleMapView()">Path Map</button>
-      <button class="btn-secondary" id="codes-view" title="One short list of every code and combination" onclick="toggleCodesView()">Codes List</button>
-      <button class="btn-secondary" title="Show or hide the keys and items you have" onclick="toggleInventoryPanel()">Items</button>
-      <button class="btn-secondary" id="filters-btn" aria-expanded="false" onclick="toggleFilters()">Filters</button>
-      <details class="menu" id="more-menu" ontoggle="fitMenu(this)">
-        <summary>More ▾</summary>
+      <input type="search" id="search" placeholder="Search item, location, step, or required item..." oninput="onMainSearch()" />
+      <div class="view-controls" id="checklist-actions">
+        <button class="btn-secondary" id="mind-view" aria-pressed="false" onclick="toggleMindView()">Mind Map</button>
+        <button class="btn-secondary" id="map-view" onclick="toggleMapView()">Path Map</button>
+        <button class="btn-secondary" id="codes-view" title="One short list of every code and combination" onclick="toggleCodesView()">Codes List</button>
+        <button class="btn-secondary" title="Show or hide the keys and items you have" onclick="toggleInventoryPanel()">Items</button>
+        <button class="btn-secondary" id="filters-btn" aria-expanded="false" onclick="toggleFilters()">Filters</button>
+        <details class="menu" id="more-menu" ontoggle="fitMenu(this)">
+          <summary>More ▾</summary>
+          <div class="menu-list" onclick="this.parentElement.open = false">
+            <button class="btn-secondary" onclick="toggleAllSteps(true)">Expand All Steps</button>
+            <button class="btn-secondary" onclick="toggleAllSteps(false)">Collapse All Steps</button>
+            <button class="btn-secondary" onclick="exportProgress()">Export Progress</button>
+            <button class="btn-secondary" onclick="document.getElementById('import-file').click()">Import Progress</button>
+            <button class="reset-btn" onclick="resetProgress()">Reset All Checkmarks</button>
+          </div>
+        </details>
+      </div>
+      <button type="button" class="btn-secondary" id="edit-button" aria-pressed="false" title="Turn edit mode on or off" onclick="ed.toggle()">Edit</button>
+      <details class="menu" id="pack-menu" ontoggle="fitMenu(this)">
+        <summary>Pack ▾</summary>
         <div class="menu-list" onclick="this.parentElement.open = false">
-          <button class="btn-secondary" onclick="toggleAllSteps(true)">Expand All Steps</button>
-          <button class="btn-secondary" onclick="toggleAllSteps(false)">Collapse All Steps</button>
-          <button class="btn-secondary" onclick="exportProgress()">Export Progress</button>
-          <button class="btn-secondary" onclick="document.getElementById('import-file').click()">Import Progress</button>
-          <button class="reset-btn" onclick="resetProgress()">Reset All Checkmarks</button>
-        </div>
-      </details>
-      <details class="menu" id="edit-menu" ontoggle="fitMenu(this)">
-        <summary>Edit ▾</summary>
-        <div class="menu-list" onclick="this.parentElement.open = false">
-          <button class="btn-secondary" onclick="ed.toggle()">Edit Checklist</button>
-          <button class="btn-secondary" onclick="document.getElementById('pack-file').click()">Load Checklist</button>
-          <button class="btn-secondary" onclick="exportChecklist()">Export Checklist</button>
-          <button class="btn-secondary" onclick="startNewChecklist()">New Checklist</button>
+          <button class="btn-secondary" id="load-pack" onclick="document.getElementById('pack-file').click()">Load Checklist</button>
+          <button class="btn-secondary" id="export-pack" onclick="exportChecklist()">Export Checklist</button>
+          <button class="btn-secondary" id="new-pack" onclick="startNewChecklist()">New Checklist</button>
+          <button class="btn-secondary" id="demo-pack" onclick="downloadRecipeDemo()" hidden>Download Demo Pack</button>
           <button class="btn-secondary" onclick="backToExample()">Back to Example</button>
         </div>
       </details>
       <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importProgress(this)" />
       <input type="file" id="pack-file" accept=".zip,application/zip" style="display:none" onchange="loadChecklist(this)" />
     </div>
-    <div class="filter-checks" role="group" aria-label="Checklist filters">
+    <div class="recipe-filter-bar" id="recipe-filter-bar" role="group" aria-label="Recipe filters" hidden>
+      <div class="ed-field">
+        <span>Category</span>
+        <div id="recipe-category-control" class="combo"><input type="text" role="combobox"
+          aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="Recipe category" id="recipe-category-box" data-select="recipe-category"
+          onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event, this)" onblur="combo.leave(this)" />
+          <div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div></div>
+        <select hidden id="recipe-category" onchange="changeRecipeCategory()"></select>
+      </div>
+      <div class="recipe-filter-options" id="recipe-filter-options"></div>
+    </div>
+    <div class="filter-checks" id="checklist-checks" role="group" aria-label="Checklist filters">
       <label class="filter-toggle" title="Show only cards whose requirements are ticked (search looks at every card)">
         <input type="checkbox" id="owned-only-filter" onchange="onOwnedOnlyChange()" />
         <span>Items I Have On Me</span>
@@ -547,13 +677,22 @@
     </div>
     <div class="edit-bar" id="edit-bar" style="display:none">
       <b>Editing</b>
-      <button type="button" class="btn-secondary" id="tab-card" onclick="ed.close()">Cards</button>
-      <button type="button" class="btn-secondary" id="tab-category" onclick="ed.open('category')">Categories</button>
-      <button type="button" class="btn-secondary" id="tab-area" onclick="ed.open('area')">Areas</button>
-      <button type="button" class="btn-secondary" id="tab-gear" onclick="ed.open('gear')">Gear</button>
-      <button type="button" class="btn-secondary" id="tab-codes" onclick="ed.open('codes')">Codes</button>
-      <button type="button" class="btn-secondary" id="tab-credits" onclick="ed.open('credits')">Credits</button>
-      <button type="button" class="btn-secondary" id="tab-settings" onclick="ed.open('settings')">Settings</button>
+      <div class="edit-view" id="checklist-edit-tabs">
+        <button type="button" class="btn-secondary" id="tab-card" onclick="ed.close()">Cards</button>
+        <button type="button" class="btn-secondary" id="tab-category" onclick="ed.open('category')">Categories</button>
+        <button type="button" class="btn-secondary" id="tab-area" onclick="ed.open('area')">Areas</button>
+        <button type="button" class="btn-secondary" id="tab-gear" onclick="ed.open('gear')">Gear</button>
+        <button type="button" class="btn-secondary" id="tab-codes" onclick="ed.open('codes')">Codes</button>
+        <button type="button" class="btn-secondary" id="tab-credits" onclick="ed.open('credits')">Credits</button>
+        <button type="button" class="btn-secondary" id="tab-settings" onclick="ed.open('settings')">Settings</button>
+      </div>
+      <div class="edit-view" id="recipe-edit-tabs" hidden>
+        <button type="button" class="btn-secondary" id="tab-catalog" onclick="openRecipeEditor('catalog')">Catalog</button>
+        <button type="button" class="btn-secondary" id="tab-itemcat" onclick="ed.open('itemcat')">Categories</button>
+        <button type="button" class="btn-secondary" id="tab-area-recipes" onclick="ed.open('area')">Areas</button>
+        <button type="button" class="btn-secondary" id="tab-station" onclick="ed.open('station')">Stations</button>
+        <button type="button" class="btn-secondary" id="tab-recipe" onclick="openRecipeEditor('recipe')">Recipes</button>
+      </div>
       <button type="button" class="btn-secondary" onclick="ed.toggle()">Done</button>
     </div>
   </div>
@@ -592,7 +731,7 @@
 
 <script id="data">
 // Bump this on each release; it is shown next to the title and saved in exports.
-const APP_VERSION = "0.30.3";
+const APP_VERSION = "0.42.0";
 
 // The built-in example, shaped like a pack zip: one entry per JSON file.
 // Written in our own words from the guide named in "credits". [[?text]] is a spoiler, [[id|text]] links to a card.
@@ -741,8 +880,32 @@ const EXAMPLE_PACK = {
 // Packs: checking, zip files and edit operations. Nothing here touches the page,
 // so test/check.js uses the same code.
 const PACK_KEY = "checklist_pack"; // where a loaded pack is kept in this browser
-const PACK_FILES = ["config", "categories", "areas", "gear", "cards", "codes", "credits", "history"];
-const OPTIONAL_FILES = ["areas", "codes", "credits", "history"];
+const PACK_FILES = ["config", "categories", "areas", "gear", "cards", "codes", "credits", "history", "catalog", "itemcategories", "stations", "recipes"];
+const OPTIONAL_FILES = ["areas", "codes", "credits", "history", "catalog", "itemcategories", "stations", "recipes"];
+const CATALOG_ID = /^item-[1-9]\d{0,7}$/;
+const RECIPE_ID = /^recipe-[1-9]\d{0,7}$/;
+const RECIPE_GRID_MAX = 8, RECIPE_OUTPUT_MAX = 8, ICON_MAX = 13000;
+const ICON_PREFIX = "data:image/png;base64,";
+
+function isCatalogIcon(icon) {
+  return Boolean(catalogIconSize(icon));
+}
+function catalogIconSize(icon) {
+  if (typeof icon !== "string" || icon.length > ICON_MAX || !icon.startsWith(ICON_PREFIX)) return false;
+  const png = icon.slice(ICON_PREFIX.length);
+  if (png.length < 48 || png.length % 4 || !/^iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/.test(png)) return false;
+  // Read only the PNG header in the validator. Reject images with oversized dimensions.
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const bytes = [];
+  for (let i=0; i<32; i+=4) {
+    const [a,b,c,d] = [...png.slice(i,i+4)].map(ch => alphabet.indexOf(ch));
+    bytes.push(a*4+(b>>4), ((b&15)<<4)+(c>>2), ((c&3)<<6)+d);
+  }
+  const word = i => bytes[i]*16777216+bytes[i+1]*65536+bytes[i+2]*256+bytes[i+3];
+  const width = word(16), height = word(20);
+  return word(8) === 13 && word(12) === 0x49484452 &&
+    width >= 1 && width <= 64 && height >= 1 && height <= 128 ? {width,height} : null;
+}
 const COLORS = ["gold", "blue", "red", "purple"];
 // the four named colours as the picker shows them; any other is written #rrggbb
 const NAMED_COLORS = { gold: "#facc15", blue: "#38bdf8", red: "#f43f5e", purple: "#a855f7" };
@@ -852,7 +1015,8 @@ function readPack(raw, name) {
   });
 
   const h = obj(raw.history || {}, "history.json");
-  const history = { retired: list(h.retired || [], "history: retired").filter(id => typeof id === "string" && (CARD_ID.test(id) || GEAR_ID.test(id))), stepKeys: {} };
+  const history = { retired: list(h.retired || [], "history: retired").filter(id => typeof id === "string" &&
+    (CARD_ID.test(id) || GEAR_ID.test(id) || CATALOG_ID.test(id) || RECIPE_ID.test(id))), stepKeys: {} };
   for (const [from, to] of Object.entries(obj(h.stepKeys || {}, "history: stepKeys")))
     if (STEP_KEY.test(from) && typeof to === "string" && STEP_KEY.test(to)) history.stepKeys[from] = to;
     else errors.push("history: bad step key " + from);
@@ -894,9 +1058,128 @@ function readPack(raw, name) {
     areas = [...new Set([...names, ...codes.map(k => k.area).filter(Boolean)])].filter(Boolean).map(a => ({ name: a }));
   }
 
-  const pack = { config, categories, areas, gear, cards, codes, credits, history };
+  const {catalog, itemcategories, stations, recipes} = readRecipes(raw, history, { obj, list, str, need, errors }, new Set(areas.map(a => a.name)));
+  const pack = { config, categories, areas, gear, cards, codes, credits, history, catalog, itemcategories, stations, recipes };
   if (!errors.length) checkLinks(pack, errors, warnings, name);
   return { pack: errors.length ? null : pack, errors, warnings };
+}
+
+function readRecipes(raw, history, {obj,list,str,need,errors}, areaNames) {
+  const itemIds = new Set(), recipeIds = new Set(), retired = new Set(history.retired);
+  function idOf(value, pattern, used, where) {
+    const id = str(value,where);
+    if (!pattern.test(id) || used.has(id) || retired.has(id)) errors.push(where + ": invalid, duplicate, or retired id");
+    used.add(id);
+    return id;
+  }
+  function shortText(value, where, optional = false) {
+    const text = (optional ? str : need)(value,where);
+    if (text.length > 120 || text.includes("[[?")) errors.push(where + ": use at most 120 characters without spoilers");
+    return text;
+  }
+  function number(value, max, where) {
+    if (Number.isInteger(value) && value >= 1 && value <= max) return value;
+    errors.push(where + ": must be a whole number from 1 to " + max);
+    return 1;
+  }
+  let iconTotal = 0;
+  const catalog = list(raw.catalog ?? [],"catalog.json").map((entry,i) => {
+    const where = "Catalog item " + (i+1), item = obj(entry,where);
+    const out = {id:idOf(item.id,CATALOG_ID,itemIds,where), name:shortText(item.name,where+": name"),
+      category:shortText(item.category,where+": category")};
+    const description = str(item.description,where+": description");
+    if (description.length > 500 || description.includes("[[?")) errors.push(where + ": description: use at most 500 characters without spoilers");
+    if (description) out.description = description;
+    // where it can be obtained: one or more of the checklist's areas ("area", one name, is the older form)
+    const wanted = item.areas !== undefined ? list(item.areas,where+": areas") : item.area ? [item.area] : [];
+    const areas = [...new Set(wanted.map(name => str(name,where+": area")).filter(Boolean))];
+    for (const name of areas) if (!areaNames.has(name)) errors.push(where + ": area “" + name + "” is not one of the checklist's areas");
+    if (areas.length) out.areas = areas;
+    if (item.icon !== undefined && item.icon !== "") {
+      if (!isCatalogIcon(item.icon)) errors.push(where + ": use a small PNG icon created by the editor");
+      else { out.icon = item.icon; iconTotal += item.icon.length; }
+    }
+    return out;
+  });
+  if (iconTotal > 1500000) errors.push("Catalog icons are too large in total. Remove some icons and try again.");
+  // the colours of the catalog's categories; a category only items use is added without one
+  const categoryNames = new Set(), itemcategories = [];
+  list(raw.itemcategories ?? [],"itemcategories.json").forEach((entry,i) => {
+    const where = "Item category " + (i+1), category = obj(entry,where);
+    const name = shortText(category.name,where+": name");
+    if (categoryNames.has(name)) errors.push(where + ": there is already a category called “" + name + "”");
+    categoryNames.add(name);
+    const color = str(category.color,where+": color");
+    if (color && !isColor(color)) errors.push(where + ": color should be gold, blue, red, purple or #rrggbb");
+    itemcategories.push({name, ...(color && isColor(color) ? {color} : {})});
+  });
+  for (const item of catalog) if (!categoryNames.has(item.category)) {
+    categoryNames.add(item.category);
+    itemcategories.push({name:item.category});
+  }
+  const recipes = list(raw.recipes ?? [],"recipes.json").map((entry,i) => {
+    const where = "Recipe " + (i+1), recipe = obj(entry,where);
+    const id = idOf(recipe.id,RECIPE_ID,recipeIds,where);
+    const cols = number(recipe.cols,RECIPE_GRID_MAX,where+": columns");
+    const rows = number(recipe.rows,RECIPE_GRID_MAX,where+": rows");
+    const stack = (value,label) => {
+      const cell = obj(value,label), item = str(cell.item,label);
+      if (!itemIds.has(item)) errors.push(label + ": choose a catalog item");
+      const out = {item,qty:number(cell.qty,999,label+": quantity")};
+      if (cell.alternatives !== undefined) {
+        const alternatives = list(cell.alternatives,label+": alternatives").map(entry => str(entry,label));
+        if (alternatives.length > 2000 || new Set([item,...alternatives]).size !== alternatives.length+1 ||
+            alternatives.some(id => !itemIds.has(id))) errors.push(label + ": use distinct catalog items for alternatives");
+        if (alternatives.length) out.alternatives = alternatives;
+      }
+      return out;
+    };
+    const grid = list(recipe.slots,where+": grid"), results = list(recipe.outputs,where+": results");
+    if (grid.length !== rows*cols || !grid.some(value => value !== null)) errors.push(where + ": fill at least one slot in the selected grid");
+    if (!results.length || results.length > RECIPE_OUTPUT_MAX) errors.push(where + ": add between 1 and " + RECIPE_OUTPUT_MAX + " results");
+    const note = str(recipe.note,where+": note");
+    const kind = str(recipe.kind,where+": kind");
+    if (kind && !["shaped","unordered","station","special"].includes(kind)) errors.push(where + ": unknown pattern type");
+    return {id, title:shortText(recipe.title,where+": name"), station:shortText(recipe.station,where+": station",true),
+      rows,cols, slots:grid.slice(0,rows*cols).map((value,n) => value === null ? null : stack(value,where+": slot "+(n+1))),
+      outputs:results.slice(0,RECIPE_OUTPUT_MAX).map((value,n) => stack(value,where+": result "+(n+1))),
+      ...(kind ? {kind} : {}), ...(note ? {note} : {})};
+  });
+  // stations: the grid each kind of crafting has. One only recipes use is added, as big as its largest recipe.
+  const stationList = [], stationByName = new Map(), derived = new Set();
+  list(raw.stations ?? [],"stations.json").forEach((entry,i) => {
+    const where = "Station " + (i+1), station = obj(entry,where);
+    const name = shortText(station.name,where+": name");
+    if (stationByName.has(name.toLowerCase())) errors.push(where + ": there is already a station called “" + name + "”");
+    const out = {name, cols:number(station.cols,RECIPE_GRID_MAX,where+": columns"), rows:number(station.rows,RECIPE_GRID_MAX,where+": rows")};
+    const itemId = str(station.item,where+": item");
+    if (itemId && !itemIds.has(itemId)) errors.push(where + ": item is not in the catalog");
+    if (itemId) out.item = itemId;
+    if (!itemId && station.icon !== undefined && station.icon !== "") {
+      if (!isCatalogIcon(station.icon)) errors.push(where + ": use a small PNG icon created by the editor");
+      else { out.icon = station.icon; iconTotal += station.icon.length; }
+    }
+    stationByName.set(name.toLowerCase(), out);
+    stationList.push(out);
+  });
+  for (const recipe of recipes) {
+    if (!recipe.station) continue;
+    let station = stationByName.get(recipe.station.toLowerCase());
+    if (!station) {
+      station = {name:recipe.station, cols:recipe.cols, rows:recipe.rows};
+      stationByName.set(recipe.station.toLowerCase(), station);
+      stationList.push(station);
+      derived.add(station);
+    } else if (derived.has(station)) {
+      station.cols = Math.max(station.cols, recipe.cols);
+      station.rows = Math.max(station.rows, recipe.rows);
+    } else if (recipe.cols > station.cols || recipe.rows > station.rows) {
+      errors.push("Recipe “" + recipe.title + "”: its grid is larger than the " + station.name + " station's (" + station.cols + " × " + station.rows + ")");
+    }
+    recipe.station = station.name;
+  }
+  if (iconTotal > 1500000 && !errors.some(text => text.startsWith("Catalog icons are too large"))) errors.push("Catalog icons are too large in total. Remove some icons and try again.");
+  return {catalog,itemcategories,stations:stationList,recipes};
 }
 
 // The cards that can hold a code: its own, and those of its area
@@ -1068,7 +1351,8 @@ async function readZip(bytes) {
 }
 
 function packToZip(pack) {
-  return writeZip(Object.fromEntries(PACK_FILES.map(name => [name + ".json", JSON.stringify(pack[name], null, 2) + "\n"])));
+  return writeZip(Object.fromEntries(PACK_FILES.filter(name => Object.hasOwn(pack,name))
+    .map(name => [name + ".json", JSON.stringify(pack[name], null, 2) + "\n"])));
 }
 
 // ==================== EDITING ====================
@@ -1150,6 +1434,73 @@ function put(list, key, was, value) {
 }
 
 const editPack = {
+  putRecipeEntry(pack, kind, entry, originalId = null) {
+    return change(pack,next => {
+      const entries = next[kind];
+      const index = entries.findIndex(item => item.id === originalId);
+      if (originalId && index < 0) return "This entry no longer exists.";
+      const prefix = kind === "catalog" ? "item-" : "recipe-";
+      const used = new Set([...entries.map(item => item.id), ...next.history.retired]);
+      let n = 1;
+      while (used.has(prefix+n)) n++;
+      const value = {...entry, id:originalId || prefix+n};
+      if (index >= 0) entries[index] = value;
+      else entries.push(value);
+    });
+  },
+  deleteRecipeEntry(pack, kind, id) {
+    return change(pack,next => {
+      if (kind === "catalog") {
+        const uses = next.recipes.filter(recipe => [...recipe.slots,...recipe.outputs].some(cell => recipeStackHas(cell,id)));
+        if (uses.length) return "This item is used by " + uses.map(recipe => recipe.title).join(", ") + ".";
+        const icons = next.stations.filter(station => station.item === id);
+        if (icons.length) return "This item is the icon of " + icons.map(station => station.name).join(", ") + ".";
+      }
+      if (!next[kind].some(entry => entry.id === id)) return "This entry no longer exists.";
+      next[kind] = next[kind].filter(entry => entry.id !== id);
+      next.history.retired.push(id);
+    });
+  },
+  putStation(pack, station, originalName) {
+    return change(pack, next => {
+      const name = station.name.trim();
+      const old = originalName ? next.stations.findIndex(s => s.name === originalName) : -1;
+      if (originalName && old < 0) return "that station no longer exists";
+      if (name && next.stations.some((s, n) => n !== old && s.name.toLowerCase() === name.toLowerCase())) return `there is already a station called “${name}”`;
+      const value = { name, cols: Number(station.cols), rows: Number(station.rows), ...(station.item ? { item: station.item } : station.icon ? { icon: station.icon } : {}) };
+      if (old >= 0) {
+        for (const recipe of next.recipes) if (recipe.station === originalName) recipe.station = name;
+        next.stations[old] = value;
+      } else next.stations.push(value);
+    });
+  },
+  deleteStation(pack, name) {
+    return change(pack, next => {
+      const used = next.recipes.filter(recipe => recipe.station === name).map(recipe => `“${recipe.title}” is made there`);
+      if (used.length) return used;
+      next.stations = next.stations.filter(s => s.name !== name);
+    });
+  },
+  putItemCategory(pack, category, originalName) {
+    return change(pack, next => {
+      const name = category.name.trim();
+      const old = originalName ? next.itemcategories.findIndex(c => c.name === originalName) : -1;
+      if (originalName && old < 0) return "that category no longer exists";
+      if (name && next.itemcategories.some((c, n) => n !== old && c.name === name)) return `there is already a category called “${name}”`;
+      const value = { name, ...(category.color ? { color: category.color } : {}) };
+      if (old >= 0) {
+        for (const item of next.catalog) if (item.category === originalName) item.category = name;
+        next.itemcategories[old] = value;
+      } else next.itemcategories.push(value);
+    });
+  },
+  deleteItemCategory(pack, name) {
+    return change(pack, next => {
+      const used = next.catalog.filter(item => item.category === name).map(item => `“${item.name}” is in it`);
+      if (used.length) return used;
+      next.itemcategories = next.itemcategories.filter(c => c.name !== name);
+    });
+  },
   // card.steps are [{ text, was }]: "was" is the step's number before the edit, or null.
   // after: undefined keeps the place, "" puts the card first, an id puts it after that card.
   putCard(pack, card, originalId) {
@@ -1222,6 +1573,7 @@ const editPack = {
       if (name && next.areas.some((a, n) => n !== old && a.name === name)) return `there is already an area called “${name}”`;
       if (old >= 0) {
         for (const x of [...next.cards, ...next.codes]) if (x.area === originalName) x.area = name;
+        for (const item of next.catalog) if (item.areas) item.areas = item.areas.map(a => a === originalName ? name : a);
         next.areas.splice(old, 1);
       }
       let to = old >= 0 ? old : next.areas.length;
@@ -1237,7 +1589,8 @@ const editPack = {
     return change(pack, next => {
       const used = [
         ...next.cards.filter(i => i.area === name).map(i => `“${i.title}” is in it`),
-        ...next.codes.filter(k => k.area === name).map(k => `the code “${k.where}” is in it`)
+        ...next.codes.filter(k => k.area === name).map(k => `the code “${k.where}” is in it`),
+        ...next.catalog.filter(i => (i.areas || []).includes(name)).map(i => `the item “${i.name}” is found in it`)
       ];
       if (used.length) return used;
       next.areas = next.areas.filter(a => a.name !== name);
@@ -1305,6 +1658,31 @@ function newPack(game, tail = Math.random().toString(36).slice(2, 6)) {
     categories: copy(STARTER_CATEGORIES), areas: [], gear: [], cards: [], codes: [], credits: [], history: { retired: [], stepKeys: {} }
   });
 }
+function recipeStackHas(stack,id) {
+  return stack?.item === id || Boolean(stack?.alternatives?.includes(id));
+}
+// Demonstration icons are original bitmap drawings, not game assets.
+function recipeDemoPack() {
+  const pack = newPack("Minecraft Crafting Demo", "dem1").pack;
+  pack.config.version = "1.2.0";
+  pack.stations = [{"name": "Crafting grid", "cols": 2, "rows": 2}, {"name": "Crafting table", "cols": 3, "rows": 3}];
+  pack.areas = [{"name": "Forest", "color": "gold"}, {"name": "Crafting", "color": "blue"}];
+  pack.catalog = [
+    {"id": "item-1", "name": "Oak Log", "category": "Materials", "description": "Wood from an oak tree. Chop it with any tool, or with bare hands.", "areas": ["Forest"], "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAASklEQVR4nGNggIKHC6L/I2OYOFzy18laMIYpmOpvDFGELOmoroupCMQASSDTMEm4AmzGgxSjWAPTAZMA0SgOhUnAjcYGQIrQdQIAKKRxXNroxSUAAAAASUVORK5CYII="},
+    {"id": "item-2", "name": "Oak Planks", "category": "Materials", "description": "Made from a log: one log gives four planks.", "area": "Crafting", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAL0lEQVR4nGNgIAY8XBD9HxuGK/h1svb/VH9jFIyiAAQc1XX/I2PKrMBQQNAKfAAAFhlMjuuQsfQAAAAASUVORK5CYII="},
+    {"id": "item-3", "name": "Stick", "category": "Materials", "description": "Two planks, one above the other, give four sticks. They are the handle of a tool.", "area": "Crafting", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAIklEQVR4nGNgIBc8XBD9H6fkr5O1/6f6G2NXMBCSIIBPEgCRFB+bsJVzwQAAAABJRU5ErkJggg=="},
+    {"id": "item-4", "name": "Crafting Table", "category": "Stations", "description": "Four planks in a square make one. It gives you the 3×3 grid.", "area": "Crafting", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAQUlEQVR4nGNgIAY8XBD9H4R/nawF0zCMocBRXReMMRSg64SZBlcw1d/4PwiDdMPYIIyiAESDFCDz4QAmgYuPFwAAVLJG714e4UEAAAAASUVORK5CYII="},
+    {"id": "item-5", "name": "Wooden Pickaxe", "category": "Tools", "description": "Three planks across the top and two sticks below, on a crafting table.", "area": "Crafting", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAN0lEQVR4nGNggIKp/sb/QRjGRwEgiYcLouEYQ4Gjui5YN7JCrCbBFGJVABLE6Qa8kjCjcUoSAgB1GixFQf0f2QAAAABJRU5ErkJggg=="}
+  ];
+  pack.recipes = [
+    {"id": "recipe-1", "title": "Cut Oak Planks", "station": "Crafting grid", "cols": 1, "rows": 1, "slots": [{"item": "item-1", "qty": 1}], "outputs": [{"item": "item-2", "qty": 4}]},
+    {"id": "recipe-2", "title": "Shape Sticks", "station": "Crafting grid", "cols": 1, "rows": 2, "slots": [{"item": "item-2", "qty": 1}, {"item": "item-2", "qty": 1}], "outputs": [{"item": "item-3", "qty": 4}]},
+    {"id": "recipe-3", "title": "Build a Crafting Table", "station": "Crafting grid", "cols": 2, "rows": 2, "slots": [{"item": "item-2", "qty": 1}, {"item": "item-2", "qty": 1}, {"item": "item-2", "qty": 1}, {"item": "item-2", "qty": 1}], "outputs": [{"item": "item-4", "qty": 1}]},
+    {"id": "recipe-4", "title": "Craft a Wooden Pickaxe", "station": "Crafting table", "cols": 3, "rows": 3, "slots": [{"item": "item-2", "qty": 1}, {"item": "item-2", "qty": 1}, {"item": "item-2", "qty": 1}, null, {"item": "item-3", "qty": 1}, null, null, {"item": "item-3", "qty": 1}, null], "outputs": [{"item": "item-5", "qty": 1}]}
+  ];
+  return readPack(pack).pack;
+}
+
 </script>
 
 <script id="app">
@@ -1374,6 +1752,11 @@ const revealed = new Set(); // spoilers clicked this visit
 let forceShowId = null;
 let jumpFilterSig = null;
 let codesView = false, mapView = false, mindView = false;
+let recipesView = false, recipeSelected = "", recipeSearch = "", recipeCategory = "", cardsSearch = "";
+let recipeFilters = {}, recipeGrids = new Map(), recipeStock = new Map(), recipeStockPicker = false, recipeStockOpen = false;
+let recipeIngredient = "";
+const recipeGroupOpen = new Map();
+let recipeGridOpen = false;
 
 // Rebuild state from known-good values only. Used on load and on import,
 // so a hand-edited save file cannot inject anything into the page.
@@ -1536,7 +1919,7 @@ function setAllGear(checked) {
 let filtersOpen = false;
 function toggleFilters() { filtersOpen = !filtersOpen; renderFilterBar(); stickEditBar(); }
 function renderFilterBar() {
-  document.getElementById("filter-panel").style.display = filtersOpen ? "block" : "none";
+  document.getElementById("filter-panel").style.display = filtersOpen && !recipesView ? "block" : "none";
   const f = readFilters();
   const active = [f.type, f.area, f.status].filter(v => v !== "all").length;
   const button = document.getElementById("filters-btn");
@@ -1637,6 +2020,7 @@ function returnToCards(closeEditor = false) {
     ed.discard();
   }
   mindView = mapView = codesView = false;
+  setRecipesView(false);
   mindFocus = forceShowId = targetId = jumpFilterSig = null;
   mindOverviewCamera = null;
   mindZoom = 0;
@@ -1654,6 +2038,7 @@ function toggleMindView() {
     ed.discard();
   }
   mindView = true;
+  setRecipesView(false);
   if (mindAllCards && !mindZoom) mindZoom = 1;
   mapView = codesView = false;
   render();
@@ -1667,6 +2052,7 @@ function toggleMapView() {
   }
   mindView = false;
   mapView = true;
+  setRecipesView(false);
   codesView = false;
   forceShowId = null;
   render();
@@ -1854,6 +2240,7 @@ function toggleCodesView() {
   mindView = false;
   mapView = false;
   codesView = true;
+  setRecipesView(false);
   forceShowId = null;
   codesPanel = false; // the items panel would push the list far down
   render();
@@ -1890,9 +2277,10 @@ function openFromAddress() {
 function jumpTo(id) {
   if (!ITEM_BY_ID[id]) return;
   // Remember where we were so the browser Back button returns here
-  try { history.replaceState({ y: window.scrollY, force: forceShowId, sig: jumpFilterSig, codes: codesView, map: mapView, mind: mindView, allCards: mindAllCards, group: mindFocus, zoom: mindZoom, pan: mindPan(), overview: mindOverviewCamera }, ""); } catch (e) {}
+  try { history.replaceState({ y: window.scrollY, force: forceShowId, sig: jumpFilterSig, codes: codesView, map: mapView, mind: mindView, recipes: recipesView, allCards: mindAllCards, group: mindFocus, zoom: mindZoom, pan: mindPan(), overview: mindOverviewCamera }, ""); } catch (e) {}
   mapView = false;
   codesView = false; // a card can only be shown among cards
+  setRecipesView(false);
   if (mindView) {
     if (!mindAllCards) mindFocus = readFilters().status === "history" ? "" : ui.group === "type" ? ITEM_BY_ID[id].type : ITEM_BY_ID[id].area;
     mindZoom = Math.max(1,mindZoom);
@@ -1920,6 +2308,7 @@ window.addEventListener("popstate", e => {
   mindOverviewCamera = st.overview || null;
   mapView = st.map === true;
   codesView = st.codes === true;
+  setRecipesView(st.recipes === true);
   render();
   restoreMindPan(st.pan);
   window.scrollTo(0, st.y);
@@ -1976,10 +2365,19 @@ function keepPack() {
   }
 }
 // Switch the page to a pack. sameGame keeps the view you have (an edit).
-function usePack(pack, sameGame = false) {
+function usePack(pack, sameGame = false, before = currentPack) {
+  if (sameGame) reconcileRecipeFilters(pack, before);
   setPack(pack);
   loadState();
   if (!sameGame) {
+    setRecipesView(false);
+    recipeSelected = recipeSearch = recipeCategory = recipeIngredient = cardsSearch = "";
+    recipeFilters = {};
+    recipeGrids.clear();
+    recipeStock.clear();
+    recipeGroupOpen.clear();
+    recipeStockPicker = false;
+    recipeStockOpen = recipeGridOpen = false;
     for (const id of ["search", "inv-search"]) document.getElementById(id).value = "";
     for (const id of ["type-filter", "area-filter", "status-filter"]) document.getElementById(id).value = "all";
     revealed.clear(); notesOpen.clear(); closedInSearch.clear(); openGroups.clear(); openUnlocks.clear();
@@ -1999,9 +2397,10 @@ function commitPack(result) {
   if (!result.pack) return false;
   save(); // ticks first, so the reload below reads them with the new step keys
   packDirty = true;
+  const before = currentPack; // the grids you filled follow the old sizes
   currentPack = result.pack;
   keepPack();
-  usePack(result.pack, true);
+  usePack(result.pack, true, before);
   save();
   return true;
 }
@@ -2036,6 +2435,9 @@ function download(parts, type, name) {
   a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function downloadRecipeDemo() {
+  download([packToZip(recipeDemoPack())],"application/zip","minecraft-crafting-demo-v1.2.0.zip");
 }
 function exportChecklist() {
   download([packToZip(currentPack)], "application/zip", `${CONFIG.exportName}-v${CONFIG.version.replace(/[^\w.-]/g, "")}.zip`);
@@ -2126,7 +2528,7 @@ function toggleInvGroup(name) {
 function renderInventory() {
   // an edit form takes the page, so the panel waits until you are back at the cards
   const formOpen = typeof draft !== "undefined" && Boolean(draft);
-  document.getElementById("inventory-panel").style.display = panelShown() && !formOpen ? "block" : "none";
+  document.getElementById("inventory-panel").style.display = panelShown() && !formOpen && !recipesView ? "block" : "none";
   document.getElementById("owned-summary").textContent = `${ownedGearSet.size} / ${GEAR_ITEMS.length} on hand`;
   const query = document.getElementById("inv-search").value.trim().toLowerCase();
   const groups = Object.create(null);
@@ -2971,6 +3373,647 @@ function restoreMindPan(pan) {
   const el = document.getElementById("mind-viewport");
   if (el && pan) { el.scrollLeft = pan[0]; el.scrollTop = pan[1]; }
 }
+function setRecipesView(next) {
+  if (next === recipesView) return;
+  const search = document.getElementById("search");
+  if (next) { cardsSearch = search.value; search.value = recipeSearch; }
+  else { recipeSearch = search.value; search.value = cardsSearch; }
+  recipesView = next;
+  search.placeholder = next ? "Search catalog items or categories..." : "Search item, location, step, or required item...";
+}
+function onMainSearch() {
+  if (recipesView) recipeSelected = "";
+  render();
+}
+function changeRecipeCategory() {
+  recipeCategory = document.getElementById("recipe-category").value;
+  recipeSelected = "";
+  render();
+}
+function matchesRecipeSearch(item,query) {
+  return `${item.name} ${item.category}`.toLowerCase().includes(query);
+}
+function recipeOptionHtml(options,selected) {
+  return options.map(([value,label]) => `<option value="${escHtml(value)}"${value === selected ? " selected" : ""}>${escHtml(label)}</option>`).join("");
+}
+function renderRecipeCategory(items,matching) {
+  const counts = new Map();
+  for (const item of items) counts.set(item.category,0);
+  for (const item of matching) counts.set(item.category,counts.get(item.category)+1);
+  const options = [["",`All Categories (${matching.length})`],...[...counts].map(([name,count]) => [name,`${name} (${count})`])];
+  const select = document.getElementById("recipe-category");
+  select.innerHTML = recipeOptionHtml(options);
+  select.value = recipeCategory;
+  const input = document.getElementById("recipe-category-box");
+  if (input !== document.activeElement || input.nextElementSibling?.hidden)
+    input.value = options.find(([name]) => name === recipeCategory)[1];
+}
+const RECIPE_PATTERN_NAMES = {grid:"Grid", shaped:"Shaped grid", unordered:"Any order", station:"Fixed station slots", special:"Special recipe"};
+const RECIPE_FILTER_FIELDS = [
+  ["area","Area","All Areas"], ["station","Station","All Stations"], ["ingredient","Uses ingredient","Any Ingredient"],
+  ["kind","Recipe pattern","All Patterns"], ["availability","Has recipe","All Items"]
+];
+function stationGrids(pack) {
+  const stations = new Map(pack.stations.map(station => [station.name.toLowerCase(),{...station}]));
+  for (const recipe of pack.recipes) {  // recipes with no station share one grid
+    if (recipe.station) continue;
+    if (!stations.has("")) stations.set("",{name:"No station specified",cols:1,rows:1});
+    const grid = stations.get("");
+    grid.cols = Math.max(grid.cols,recipe.cols);
+    grid.rows = Math.max(grid.rows,recipe.rows);
+  }
+  return new Map([...stations].sort((a,b) => a[1].name.localeCompare(b[1].name)));
+}
+function reconcileRecipeFilters(pack, before) {
+  const ids = new Set(pack.catalog.map(item => item.id));
+  const oldStations = stationGrids(before), nextStations = stationGrids(pack);
+  if (recipeFilters.station && !nextStations.has(recipeFilters.station.slice("station:".length))) recipeFilters.station = "";
+  if (!ids.has(recipeFilters.ingredient)) recipeFilters.ingredient = "";
+  if (recipeFilters.area?.startsWith("area:") && !pack.areas.some(area => "area:" + area.name === recipeFilters.area)) recipeFilters.area = "";
+  if (!ids.has(recipeIngredient)) recipeIngredient = "";
+  for (const id of recipeStock.keys()) if (!ids.has(id)) recipeStock.delete(id);
+  for (const [station,placed] of recipeGrids) {
+    const old = oldStations.get(station), next = nextStations.get(station);
+    if (!next) { recipeGrids.delete(station); continue; }
+    const moved = new Map();
+    for (const [position,id] of placed) {
+      const row = Math.floor(position/old.cols), col = position%old.cols;
+      if (row < next.rows && col < next.cols && ids.has(id)) moved.set(row*next.cols+col,id);
+    }
+    if (moved.size) recipeGrids.set(station,moved); else recipeGrids.delete(station);
+  }
+  recipeStockPicker = false;
+}
+function setRecipeFilter(key,value) {
+  recipeFilters[key] = value;
+  if (key === "craftable" && value && !recipeStock.size) recipeStockOpen = true;
+  recipeSelected = "";
+  render();
+  const input = document.getElementById(key === "craftable" ? "recipe-craftable" : "recipe-filter-"+key+"-box");
+  input?.focus?.({preventScroll:true});
+  if (key !== "craftable" && input?.nextElementSibling) combo.close(input);
+}
+function openRecipeStockPicker() {
+  recipeStockOpen = recipeStockPicker = true;
+  render();
+  document.getElementById("recipe-picker-box")?.focus?.({preventScroll:true});
+}
+function closeRecipeStockPicker() {
+  recipeStockPicker = false;
+  render();
+  document.getElementById("recipe-stock-add")?.focus?.({preventScroll:true});
+}
+function focusRecipeGridSlot(station,index) {
+  const slot = [...(document.querySelectorAll?.("[data-recipe-grid-slot]") || [])]
+    .find(button => button.dataset.station === station && Number(button.dataset.index) === index);
+  slot?.focus?.({preventScroll:true});
+}
+function placeRecipeIngredient(station,index,id,origin) {
+  const grid = stationGrids(currentPack).get(station);
+  if (!grid || !Number.isInteger(index) || index < 0 || index >= grid.cols*grid.rows ||
+      (id && !currentPack.catalog.some(item => item.id === id))) return;
+  const placed = recipeGrids.get(station) || new Map();
+  if (origin) {
+    const source = recipeGrids.get(origin.station);
+    if (!id || source?.get(origin.index) !== id || (source === placed && origin.index === index)) return;
+    const replaced = placed.get(index);
+    if (replaced) source.set(origin.index,replaced); else source.delete(origin.index);
+    if (!source.size && source !== placed) recipeGrids.delete(origin.station);
+  }
+  if (id) placed.set(index,id); else placed.delete(index);
+  if (placed.size) recipeGrids.set(station,placed); else recipeGrids.delete(station);
+  recipeSelected = "";
+  render();
+  focusRecipeGridSlot(station,index);
+}
+function placeSelectedRecipeIngredient(slot) {
+  const {station,index} = slot.dataset;
+  const position = Number(index);
+  if (recipeIngredient && recipeGrids.get(station)?.get(position) !== recipeIngredient)
+    placeRecipeIngredient(station,position,recipeIngredient);
+}
+function clearRecipeIngredientSelection() {
+  recipeIngredient = "";
+  render();
+}
+function clearRecipeSlot(event,slot) {
+  const {station,index} = slot.dataset;
+  const position = Number(index);
+  if (!recipeGrids.get(station)?.has(position)) return;
+  event.preventDefault();
+  placeRecipeIngredient(station,position,"");
+}
+function clearRecipeGrid(station) {
+  recipeGrids.delete(station);
+  recipeSelected = "";
+  render();
+  focusRecipeGridSlot(station,0);
+}
+const RECIPE_DRAG = "application/x-checklist-catalog-item";
+const RECIPE_GRID_DRAG = "application/x-checklist-grid-slot";
+const RECIPE_EDITOR_DRAG = "application/x-checklist-editor-slot";
+const RECIPE_DRAG_SOURCE = 'draggable="true" ondragstart="startRecipeDrag(event,this)"';
+function startRecipeDrag(event,element) {
+  const {item,recipeGridSlot,station,index,editorSlot} = element.dataset;
+  const grid = recipeGridSlot !== undefined;
+  const position = Number(index);
+  const id = editorSlot !== undefined ? draft?.data?.slots?.[Number(editorSlot)]?.item
+    : grid ? recipeGrids.get(station)?.get(position) : item;
+  if (!id) return;
+  event.dataTransfer.setData(RECIPE_DRAG,id);
+  if (editorSlot !== undefined) event.dataTransfer.setData(RECIPE_EDITOR_DRAG,String(editorSlot));
+  // only the icon follows the pointer, not the whole tile with its name
+  const icon = element.querySelector?.(".recipe-icon");
+  if (icon && event.dataTransfer.setDragImage) event.dataTransfer.setDragImage(icon,icon.offsetWidth/2 || 16,icon.offsetHeight/2 || 16);
+  if (grid) event.dataTransfer.setData(RECIPE_GRID_DRAG,JSON.stringify([station,position]));
+  event.dataTransfer.effectAllowed = grid || editorSlot !== undefined ? "copyMove" : "copy";
+}
+function allowRecipeDrop(event,copyOnly = false) {
+  if (!event.dataTransfer.types.includes(RECIPE_DRAG)) return false;
+  event.preventDefault();
+  const moving = event.dataTransfer.types.includes(RECIPE_GRID_DRAG) || event.dataTransfer.types.includes(RECIPE_EDITOR_DRAG);
+  event.dataTransfer.dropEffect = !copyOnly && moving ? "move" : "copy";
+  return true;
+}
+function readRecipeDragOrigin(data) {
+  let parsed;
+  try { parsed = JSON.parse(data); } catch { return; }
+  if (Array.isArray(parsed) && typeof parsed[0] === "string" && Number.isInteger(parsed[1]))
+    return {station:parsed[0],index:parsed[1]};
+}
+function dropRecipeIngredient(event,slot) {
+  const id = event.dataTransfer.getData(RECIPE_DRAG);
+  if (!id) return;
+  event.preventDefault();
+  const data = event.dataTransfer.getData(RECIPE_GRID_DRAG);
+  const origin = data ? readRecipeDragOrigin(data) : undefined;
+  if (data && !origin) return;
+  placeRecipeIngredient(slot.dataset.station,Number(slot.dataset.index),id,origin);
+}
+function allowRecipeRemoval(event) {
+  if (event.dataTransfer.types.includes(RECIPE_GRID_DRAG)) allowRecipeDrop(event);
+}
+function dropRecipeRemoval(event) {
+  const origin = readRecipeDragOrigin(event.dataTransfer.getData(RECIPE_GRID_DRAG));
+  const id = event.dataTransfer.getData(RECIPE_DRAG);
+  if (!origin || !id || recipeGrids.get(origin.station)?.get(origin.index) !== id) return;
+  event.preventDefault();
+  placeRecipeIngredient(origin.station,origin.index,"");
+}
+function dropRecipeStock(event) {
+  event.currentTarget.classList.remove("drop-ready");
+  const id = event.dataTransfer.getData(RECIPE_DRAG);
+  if (!id) return;
+  event.preventDefault();
+  addRecipeStock(id);
+}
+function addRecipeStock(id) {
+  setRecipeStock(id,(recipeStock.get(id) || 0)+1);
+}
+const RECIPE_STOCK_MAX = 999999;
+function stepRecipeStock(id,change) {
+  const qty = recipeStock.get(id);
+  if (qty) setRecipeStock(id,qty+change,true);
+}
+function setRecipeStock(id,qty,inline = false) {
+  if (!currentPack.catalog.some(item => item.id === id) || !Number.isInteger(qty) ||
+      qty < (inline ? 1 : 0) || qty > RECIPE_STOCK_MAX) return;
+  if (qty) {
+    recipeStock.set(id,qty);
+    recipeStockOpen = true;
+  } else recipeStock.delete(id);
+  if (inline) {
+    const input = document.getElementById("recipe-stock-"+id);
+    if (input && input.valueAsNumber !== qty) input.value = qty;
+    input?.previousElementSibling?.setAttribute("aria-disabled",String(qty === 1));
+    input?.nextElementSibling?.setAttribute("aria-disabled",String(qty === RECIPE_STOCK_MAX));
+    if (recipeFilters.craftable) {
+      recipeSelected = "";
+      const view = recipeViewData(readFilters().query);
+      document.getElementById("recipe-filter-options").innerHTML = renderRecipeFilters(view);
+      document.getElementById("recipe-matches").innerHTML = renderRecipeResults(view);
+    }
+    return;
+  }
+  if (recipeFilters.craftable) recipeSelected = "";
+  recipeStockPicker = false;
+  render();
+  document.getElementById(qty ? "recipe-stock-"+id : "recipe-stock-add")?.focus?.({preventScroll:true});
+}
+
+// Each occupied position must match a different recipe slot. Reassign an
+// earlier choice when a later ingredient has fewer alternatives.
+function fitUnorderedRecipe(slots,placed) {
+  const assigned = new Map();
+  function assign(id,visited) {
+    return slots.some((slot,index) => {
+      if (visited.has(index) || !recipeStackHas(slot,id)) return false;
+      visited.add(index);
+      if (assigned.has(index) && !assign(assigned.get(index),visited)) return false;
+      assigned.set(index,id);
+      return true;
+    });
+  }
+  return [...placed.values()].every(id => assign(id,new Set()));
+}
+function countRecipeItems(ids) {
+  const counts = new Map();
+  for (const id of ids) counts.set(id,(counts.get(id) || 0)+1);
+  return counts;
+}
+function fitSingleItemStacks(choices,stock) {
+  const assigned = new Map();
+  function assign(index,visited) {
+    for (const id of choices[index].ids) {
+      if (visited.has(id)) continue;
+      visited.add(id);
+      if (!assigned.has(id)) assigned.set(id,[]);
+      const slots = assigned.get(id);
+      if (slots.length < stock.get(id)) {
+        slots.push(index);
+        return true;
+      }
+      const moved = slots.findIndex(other => assign(other,visited));
+      if (moved >= 0) {
+        slots[moved] = index;
+        return true;
+      }
+    }
+    return false;
+  }
+  return choices.every((_,index) => assign(index,new Set()));
+}
+function recipeStockFits(recipe,stock,fixed = new Map(),required = new Map()) {
+  const choices = recipe.slots.flatMap((slot,index) => {
+    if (!slot) return [];
+    const ids = fixed.has(index) ? [fixed.get(index)] : [slot.item,...(slot.alternatives || [])];
+    return [{qty:slot.qty,ids:ids.filter(id => (stock.get(id) || 0) >= slot.qty)}];
+  }).sort((a,b) => a.ids.length-b.ids.length || b.qty-a.qty);
+  if (choices.some(choice => !choice.ids.length)) return false;
+  if (!required.size && choices.every(choice => choice.qty === 1)) return fitSingleItemStacks(choices,stock);
+  const remaining = new Map(choices.flatMap(choice => choice.ids.map(id => [id,stock.get(id)])));
+  const needs = new Map(required);
+  if (choices.reduce((total,choice) => total+choice.qty,0) > [...remaining.values()].reduce((a,b) => a+b,0)) return false;
+  for (const [id,needed] of needs)
+    if ((remaining.get(id) || 0) < needed || choices.filter(choice => choice.ids.includes(id)).length < needed) return false;
+  const countNeeded = [...needs.values()].reduce((a,b) => a+b,0);
+  let steps = 0; // a pack from a stranger must not keep the page busy
+  function take(index,needed) {
+    if (++steps > 50000) return false;
+    if (needed > choices.length-index) return false;
+    if (index === choices.length) return true;
+    const {qty,ids} = choices[index];
+    // Try the explicitly placed ingredients before spending stock on other choices.
+    const ordered = needed ? [...ids].sort((a,b) => (needs.get(b) || 0)-(needs.get(a) || 0)) : ids;
+    for (const id of ordered) {
+      const available = remaining.get(id);
+      if (available < qty) continue;
+      const need = needs.get(id) || 0;
+      remaining.set(id,available-qty);
+      if (need) needs.set(id,need-1);
+      const fits = take(index+1,needed-Number(need > 0));
+      remaining.set(id,available);
+      if (need) needs.set(id,need);
+      if (fits) return true;
+    }
+    return false;
+  }
+  return take(0,countNeeded);
+}
+function recipeFitsGrid(recipe,grid,placed,stock) {
+  if (recipe.kind === "unordered" || recipe.kind === "special")
+    return fitUnorderedRecipe(recipe.slots,placed) && (!stock || recipeStockFits(recipe,stock,new Map(),countRecipeItems(placed.values())));
+  const offsets = recipe.kind !== "station";
+  const matches = (x,y,mirror) => {
+    const fixed = new Map();
+    for (const [position,id] of placed) {
+      const row = Math.floor(position/grid.cols)-y, col = position%grid.cols-x;
+      if (row < 0 || row >= recipe.rows || col < 0 || col >= recipe.cols) return false;
+      const index = row*recipe.cols+(mirror ? recipe.cols-1-col : col);
+      if (!recipeStackHas(recipe.slots[index],id)) return false;
+      fixed.set(index,id);
+    }
+    return !stock || recipeStockFits(recipe,stock,fixed);
+  };
+  for (let y=0;y<=(offsets ? grid.rows-recipe.rows : 0);y++) {
+    for (let x=0;x<=(offsets ? grid.cols-recipe.cols : 0);x++) {
+      if (matches(x,y,false) || (recipe.kind === "shaped" && recipe.cols > 1 && matches(x,y,true))) return true;
+    }
+  }
+  return false;
+}
+// "area:Name" is an area, "no-area" an item with none
+const itemInArea = (item, value) => value === "no-area" ? !item.areas?.length : (item.areas || []).includes(value.slice("area:".length));
+function recipeViewData(query) {
+  const {catalog,recipes} = currentPack;
+  const byId = new Map(catalog.map(item => [item.id,item]));
+  const sorted = [...catalog].sort((a,b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name,undefined,{numeric:true}));
+  if (recipeCategory && !sorted.some(item => item.category === recipeCategory)) recipeCategory = "";
+  const stations = stationGrids(currentPack);
+  const searchItems = sorted.filter(item => matchesRecipeSearch(item,query));
+  const categoryItems = searchItems.filter(item => !recipeCategory || item.category === recipeCategory);
+  // the Area filter is about the item, not its recipes: "no-area" is an item with none
+  const inArea = item => !recipeFilters.area || itemInArea(item, recipeFilters.area);
+  const areaItems = categoryItems.filter(inArea);
+  const searchIds = new Set(areaItems.map(item => item.id));
+  const stock = recipeFilters.craftable ? recipeStock : null;
+  const gridActive = recipeGrids.size > 0;
+  const recipeKeys = ["station","ingredient","kind"];
+  const hasRecipeFilter = Boolean(stock) || gridActive || recipeKeys.some(key => recipeFilters[key]);
+  const produced = new Set(), matchingOutputs = new Set(), matchedRecipes = [];
+  const facets = Object.fromEntries(recipeKeys.map(key => [key,new Map()]));
+  const allByFacet = Object.fromEntries(recipeKeys.map(key => [key,new Set()]));
+  const hasOutput = (id,option) => !option || (option === "yes") === produced.has(id);
+
+  for (const recipe of recipes) {
+    const outputs = recipe.outputs.flatMap(slot => [slot.item,...(slot.alternatives || [])]);
+    for (const id of outputs) produced.add(id);
+    const station = recipe.station.toLowerCase(), placed = recipeGrids.get(station);
+    if (stock && recipe.kind === "special") continue;
+    if (gridActive ? !placed || !recipeFitsGrid(recipe,stations.get(station),placed,stock) : stock && !recipeStockFits(recipe,stock)) continue;
+    const stationValue = "station:"+station, kind = recipe.kind || "grid";
+    const failed = [];
+    if (recipeFilters.station && recipeFilters.station !== stationValue) failed.push("station");
+    if (recipeFilters.kind && recipeFilters.kind !== kind) failed.push("kind");
+    if (recipeFilters.ingredient && !recipe.slots.some(slot => recipeStackHas(slot,recipeFilters.ingredient))) failed.push("ingredient");
+    if (!failed.length) {
+      matchedRecipes.push(recipe);
+      for (const id of outputs) matchingOutputs.add(id);
+    }
+    if (failed.length > 1 || recipeFilters.availability === "none") continue;
+    const visibleOutputs = outputs.filter(id => searchIds.has(id));
+    if (!visibleOutputs.length) continue;
+    const values = {
+      station:[stationValue], kind:[kind],
+      ingredient:[...new Set(recipe.slots.flatMap(slot => slot ? [slot.item,...(slot.alternatives || [])] : []))]
+    };
+    for (const key of failed.length ? failed : recipeKeys) {
+      for (const id of visibleOutputs) allByFacet[key].add(id);
+      for (const value of values[key]) {
+        if (!facets[key].has(value)) facets[key].set(value,new Set());
+        for (const id of visibleOutputs) facets[key].get(value).add(id);
+      }
+    }
+  }
+  const matchingBeforeCategory = searchItems.filter(item => inArea(item) && (!hasRecipeFilter || matchingOutputs.has(item.id)) &&
+    hasOutput(item.id,recipeFilters.availability));
+  renderRecipeCategory(sorted,matchingBeforeCategory);
+  const matching = matchingBeforeCategory.filter(item => !recipeCategory || item.category === recipeCategory);
+  const availability = areaItems.filter(item => !hasRecipeFilter || matchingOutputs.has(item.id));
+  const areaBase = categoryItems.filter(item => (!hasRecipeFilter || matchingOutputs.has(item.id)) && hasOutput(item.id,recipeFilters.availability));
+  const ingredientPairs = [...catalog].sort((a,b) => a.name.localeCompare(b.name,undefined,{numeric:true}))
+    .map(item => [item.id,`${item.name} · ${item.category}`]);
+  const options = {
+    area:[...currentPack.areas.map(area => ["area:" + area.name,area.name]),["no-area","No Area"]],
+    station:[...stations].map(([key,grid]) => ["station:"+key,grid.name]),
+    kind:Object.entries(RECIPE_PATTERN_NAMES),
+    ingredient:ingredientPairs,
+    availability:[["yes","Has recipe"],["none","No recipe"]]
+  };
+  for (const [key,,all] of RECIPE_FILTER_FIELDS) {
+    if (key === "area") {
+      const held = value => areaBase.filter(item => itemInArea(item, value)).length;
+      options.area = [["",`${all} (${areaBase.length})`],...options.area.map(([value,label]) => [value,`${label} (${held(value)})`])];
+      continue;
+    }
+    const direct = key === "availability";
+    const countsAll = direct ? availability.length : (!stock && !gridActive && recipeKeys.every(other => other === key || !recipeFilters[other])
+      ? categoryItems.filter(item => hasOutput(item.id,recipeFilters.availability)).length : allByFacet[key].size);
+    options[key] = [["",`${all} (${countsAll})`],...options[key].map(([value,label]) =>
+      [value,`${label} (${direct ? availability.filter(item => hasOutput(item.id,value)).length : facets[key].get(value)?.size || 0})`])];
+  }
+  const expandGroups = Boolean(query || recipeCategory || recipeFilters.area || recipeFilters.availability || hasRecipeFilter);
+  return {byId,stations,matching,matchedRecipes,options,ingredientPairs,recipeFiltered:hasRecipeFilter,expandGroups};
+}
+function recipeSelect(id,label,pairs,value,action,manual = false) {
+  const text = pairs.find(([key]) => key === value)?.[1] || "";
+  return `<div class="combo"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off"
+    aria-label="${label}" id="${id}-box" data-select="${id}" value="${escHtml(text)}" ${manual ? 'data-manual="true" placeholder="Type an item name…"' : ""}
+    onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event,this)" onblur="combo.leave(this)" />
+    <div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div></div>
+    <select hidden id="${id}" onchange="${action}">${recipeOptionHtml(pairs,value)}
+      </select>`;
+}
+function renderRecipeFilters({options}) {
+  // with no areas in the pack there is nothing to pick, so the box is left out
+  return RECIPE_FILTER_FIELDS.filter(([key]) => key !== "area" || options.area.length > 2).map(([key,label]) => `<div class="ed-field"><span>${label}</span>
+    ${recipeSelect("recipe-filter-"+key,label,options[key],recipeFilters[key] || "",`setRecipeFilter('${key}',this.value)`)}</div>`).join("")+
+    `<label class="filter-toggle" title="Show only what you can make with the ingredients in My Ingredients, one recipe at a time"><input id="recipe-craftable" type="checkbox" ${recipeFilters.craftable ? "checked" : ""}
+      onchange="setRecipeFilter('craftable',this.checked)"><span>Craftable</span></label>`;
+}
+function renderRecipeStockPicker({ingredientPairs}) {
+  return `<div class="recipe-picker">${recipeSelect("recipe-picker","Add an item to inventory",
+    [["",""],...ingredientPairs],"","if (this.value) addRecipeStock(this.value)",true)}
+    <button class="btn-secondary" type="button" onclick="closeRecipeStockPicker()">Cancel</button></div>`;
+}
+function renderRecipeInventory(view) {
+  const rows = [...recipeStock].map(([id,qty]) => {
+    const item = view.byId.get(id);
+    if (!item) return "";
+    const name = escHtml(item.name);
+    return `<div class="recipe-stock-item"><div class="recipe-stock-label">${recipeIcon(item)}<span>${name}</span></div>
+      <div class="recipe-stock-tools">
+        <div class="recipe-stock-stepper" role="group" aria-label="Quantity controls for ${name}">
+          <button class="recipe-stock-step" type="button" aria-label="Decrease quantity of ${name}" aria-disabled="${qty === 1}" onclick="stepRecipeStock('${id}',-1)">−</button>
+          <input id="recipe-stock-${id}" type="number" inputmode="numeric" min="1" max="${RECIPE_STOCK_MAX}" step="1" value="${qty}"
+            aria-label="Quantity of ${name}" oninput="setRecipeStock('${id}',this.valueAsNumber,true)" onblur="this.value=recipeStock.get('${id}')">
+          <button class="recipe-stock-step" type="button" aria-label="Increase quantity of ${name}" aria-disabled="${qty === RECIPE_STOCK_MAX}" onclick="stepRecipeStock('${id}',1)">+</button>
+        </div>
+        <button class="btn-secondary recipe-stock-remove" type="button" aria-label="Remove ${name}" onclick="setRecipeStock('${id}',0)">Remove</button>
+      </div></div>`;
+  }).join("");
+  return `<details class="recipe-panel recipe-inventory" ${recipeStockOpen ? "open" : ""}
+    ondragover="if (allowRecipeDrop(event,true)) this.classList.add('drop-ready')"
+    ondragleave="if (!this.contains(event.relatedTarget)) this.classList.remove('drop-ready')" ondrop="dropRecipeStock(event)"
+    ontoggle="if(this.isConnected) recipeStockOpen=this.open"><summary>My Ingredients <small>(${recipeStock.size})</small></summary>
+    <p>Drag ingredients here or add them by name. Craftable checks each recipe against the quantities listed here.</p>
+    <p>Check special recipes separately for requirements such as item attributes and optional ingredients.</p>
+    ${rows ? `<div class="recipe-stock">${rows}</div>` : ""}
+    ${recipeStockPicker ? renderRecipeStockPicker(view)
+      : '<button id="recipe-stock-add" class="btn-secondary" type="button" onclick="openRecipeStockPicker()">Add item</button>'}</details>`;
+}
+function renderRecipeGrids(view) {
+  if (!view.stations.size) return "";
+  const selected = view.byId.get(recipeIngredient);
+  const stations = [...view.stations].map(([key,grid]) => {
+    const placed = recipeGrids.get(key);
+    const icon = stationIcon(grid.name);
+    const cells = Array.from({length:grid.cols*grid.rows},(_,index) => {
+      const item = view.byId.get(placed?.get(index));
+      const label = `Row ${Math.floor(index/grid.cols)+1}, column ${index%grid.cols+1}: ${item?.name || "empty"}`;
+      const title = selected ? `${label}. Place ${selected.name}` : label;
+      return `<button class="recipe-slot" type="button" data-recipe-grid-slot data-station="${escHtml(key)}" data-index="${index}"
+        ${item ? RECIPE_DRAG_SOURCE : ""}
+        aria-label="${escHtml(title)}" title="${escHtml(title)}"
+        onclick="placeSelectedRecipeIngredient(this)" ondragover="allowRecipeDrop(event)"
+        ondrop="dropRecipeIngredient(event,this)" oncontextmenu="clearRecipeSlot(event,this)"
+        onkeydown="if(event.key==='Delete'||event.key==='Backspace') clearRecipeSlot(event,this)">
+        ${item ? recipeIcon(item) : '<span aria-hidden="true">+</span>'}</button>`;
+    });
+    return `<section class="recipe-station" aria-label="${escHtml(grid.name)}" data-filled="${Boolean(placed?.size)}">
+      <div class="recipe-station-head"><strong class="recipe-station-name">${icon}<span>${escHtml(grid.name)}</span></strong>
+        ${editMode && currentPack.stations.some(s => s.name.toLowerCase() === key) ? `<button class="btn-secondary recipe-station-edit" type="button" title="Edit this station" aria-label="${escHtml("Edit " + grid.name)}" data-station="${escHtml(key)}" onclick="editStation(this.dataset.station)">✎</button>` : ""}
+        ${placed?.size ? `<button class="btn-secondary recipe-station-clear" type="button" data-station="${escHtml(key)}"
+          aria-label="${escHtml("Clear "+grid.name+" grid")}" title="Clear grid or drop an ingredient here to remove it"
+          onclick="clearRecipeGrid(this.dataset.station)" ondragover="allowRecipeRemoval(event)" ondrop="dropRecipeRemoval(event)">×</button>` : ""}</div>
+      <div class="recipe-station-board">${recipeGrid({...grid,slots:cells},cell => cell)}</div></section>`;
+  }).join("");
+  const active = recipeGrids.size;
+  return `<details class="recipe-panel recipe-stations" id="recipe-station-grids"${recipeGridOpen ? " open" : ""}>
+    <summary onclick="recipeGridOpen = !this.parentElement.open">Crafting grids${active ? ` <small>(${active} active)</small>` : ""}</summary>
+    <p>Select an item in the catalog or a recipe, then click slots to place it. Drag between slots to move or swap items. Right-click a filled slot or drag its item onto the × to remove it.</p>
+    ${selected ? `<div class="recipe-placement">${recipeIcon(selected)}<span>Selected <strong>${escHtml(selected.name)}</strong></span>
+      <button class="btn-secondary" type="button" onclick="clearRecipeIngredientSelection()">Clear selection</button></div>` : ""}
+    <div class="recipe-station-list">${stations}</div></details>`;
+}
+function toggleRecipesView() {
+  if (recipesView) return returnToCards(true);
+  if (typeof draft !== "undefined" && draft) {
+    if (!ed.mayLeave()) return;
+    ed.discard();
+  }
+  setRecipesView(true);
+  mindView = mapView = codesView = false;
+  render();
+  window.scrollTo(0,0);
+}
+function openRecipeEditor(kind, id = null) {
+  if (!ed.mayLeave()) return;
+  if (draft) ed.discard();
+  setRecipesView(true);
+  mindView = mapView = codesView = false;
+  editMode = true;
+  render();
+  ed.open(kind,id);
+}
+// the Edit button on a crafting grid opens that station in the Stations form
+function editStation(key) {
+  const n = currentPack.stations.findIndex(station => station.name.toLowerCase() === key);
+  if (n < 0 || !ed.mayLeave()) return;
+  openRecipeEditor("station");
+  ed.pick(n);
+}
+function selectRecipeItem(id, trigger) {
+  if (!currentPack.catalog.some(item => item.id === id)) return;
+  const from = document.getElementById("recipe-items");
+  const scroll = from?.scrollTop || 0;
+  recipeSelected = recipeIngredient = id;
+  render();
+  const list = document.getElementById("recipe-items");
+  if (list) list.scrollTop = scroll;
+  const heading = document.getElementById("recipe-detail-title");
+  if (trigger?.classList.contains("recipe-tile") && !window.matchMedia?.("(max-width:720px)").matches) {
+    list?.querySelector?.(`[data-item="${id}"]`)?.focus?.({preventScroll:true});
+  } else heading?.focus?.({preventScroll:true});
+  if (heading && window.matchMedia?.("(max-width:720px)").matches) scrollBelowHeader(heading);
+}
+const itemCategoryColor = name => (currentPack.itemcategories.find(c => c.name === name) || {}).color || "";
+// a category name as a tag in its colour, or plain when it has none
+function itemCategoryTag(name, color = itemCategoryColor(name)) {
+  const tint = colorClass(color);
+  return tint ? `<span class="tag${tint}"${colorStyle(color)}>${escHtml(name)}</span>` : escHtml(name);
+}
+// the top of an item's panel; the editor's preview draws the same
+function recipeItemHeading(item, preview = false) {
+  const edit = editMode && !preview ? `<button type="button" class="btn-secondary" title="Edit this catalog item" onclick="openRecipeEditor('catalog','${item.id}')">Edit</button>` : "";
+  return `<div class="recipe-item-heading">${recipeIcon(item)}<div>
+    <h3${preview ? "" : ' id="recipe-detail-title" tabindex="-1"'}>${escHtml(item.name)}</h3><small>${itemCategoryTag(item.category)}</small></div>${edit}</div>
+    ${item.areas?.length || item.description ? `<div class="recipe-item-about">${item.areas?.length ? `<p>Where to get it: <span class="recipe-areas">${item.areas.map(name => areaHeading(name)).join("")}</span></p>` : ""}${item.description ? `<p class="recipe-description">${escHtml(item.description)}</p>` : ""}</div>` : ""}`;
+}
+// a station wears the icon of the catalog item it is tied to, else the one uploaded for it, else the icon of the item with its name, else its initials
+function stationIcon(name) {
+  const own = currentPack.stations.find(station => station.name.toLowerCase() === name.toLowerCase());
+  const tied = own?.item && currentPack.catalog.find(entry => entry.id === own.item);
+  if (tied) return recipeIcon({ name, icon: tied.icon });
+  if (own?.icon) return recipeIcon({ name, icon: own.icon });
+  const item = currentPack.catalog.find(entry => entry.icon && entry.name.toLowerCase() === name.toLowerCase());
+  return recipeIcon(item || { name });
+}
+function recipeIcon(item) {
+  if (item.icon) {
+    const size = catalogIconSize(item.icon);
+    if (size?.height > 48 && size.height > size.width)
+      return `<span class="recipe-icon recipe-icon-frame"><img src="${escHtml(item.icon)}" alt="" draggable="false" loading="lazy"></span>`;
+    return `<img class="recipe-icon" src="${escHtml(item.icon)}" alt="" width="32" height="32" draggable="false" loading="lazy">`;
+  }
+  return `<span class="recipe-icon" aria-hidden="true">${escHtml(Array.from(item.name).slice(0,2).join("").toUpperCase())}</span>`;
+}
+function recipeGrid(recipe, cell) {
+  const label = recipe.kind === "unordered" ? "Ingredients, any order" : `Ingredient grid, ${recipe.cols} columns by ${recipe.rows} rows`;
+  return `<div class="recipe-grid" style="--cols:${recipe.cols}" role="group" aria-label="${label}">
+    ${recipe.slots.map(cell).join("")}</div>`;
+}
+function recipeSlot(stack, byId, position = "") {
+  if (!stack) return '<span class="recipe-slot" aria-hidden="true"></span>';
+  const item = byId.get(stack.item);
+  const label = `${position}${item.name}, quantity ${stack.qty}`;
+  return `<button type="button" class="recipe-slot" data-item="${item.id}" title="${escHtml(label)}" aria-label="${escHtml(label)}"
+    ${RECIPE_DRAG_SOURCE} onclick="selectRecipeItem(this.dataset.item,this)">${recipeIcon(item)}${stack.qty > 1 ? `<b aria-hidden="true">${stack.qty}</b>` : ""}</button>`;
+}
+function recipeEntry(recipe, byId, active) {
+  const show = stack => recipeStackHas(stack,active) ? {...stack,item:active} : stack;
+  const ingredients = recipeGrid(recipe,(item,index) => recipeSlot(show(item),byId,
+    `Row ${Math.floor(index/recipe.cols)+1}, column ${index%recipe.cols+1}: `));
+  const results = recipe.outputs.map(show).map(result => `<div class="recipe-result">${recipeSlot(result,byId)}
+    <span>${escHtml(byId.get(result.item).name)} ×${result.qty}</span></div>`).join("");
+  const choices = (stack,label) => stack?.alternatives?.length ? `<li>${label}<div class="recipe-option-links">
+    ${[stack.item,...stack.alternatives].map(item => recipeSlot({item,qty:stack.qty},byId)).join("")}</div></li>` : "";
+  const options = recipe.slots.map((stack,i) => choices(stack,`Ingredient slot ${i+1}`)).join("") +
+    recipe.outputs.map((stack,i) => choices(stack,`Result ${i+1}`)).join("");
+  const kindLabel = recipe.kind === "unordered" ? " · Any order" : recipe.kind === "special" ? " · Special recipe" : "";
+  return `<article class="recipe-entry"><strong>${escHtml(recipe.title)}</strong>
+    <small>${recipe.station ? " · "+escHtml(recipe.station) : ""}${kindLabel}</small>
+    <div class="recipe-pattern">${ingredients}<span aria-hidden="true">→</span>
+    <div class="recipe-results" role="group" aria-label="Results">${results}</div></div>
+    ${recipe.note ? `<p class="recipe-note">${escHtml(recipe.note)}</p>` : ""}
+    ${options ? `<details class="recipe-choices"><summary>Show alternatives</summary><ul>${options}</ul></details>` : ""}</article>`;
+}
+function renderRecipeResults({byId,matching,matchedRecipes,recipeFiltered,expandGroups}) {
+  const active = byId.get(recipeSelected) || matching[0];
+  if (active) recipeSelected = active.id;
+  const groups = new Map();
+  for (const item of matching) {
+    if (!groups.has(item.category)) groups.set(item.category,[]);
+    groups.get(item.category).push(item);
+  }
+  const tiles = [...groups].map(([category,items]) => `<details class="recipe-group" data-category="${escHtml(category)}"${(recipeGroupOpen.get(category) ?? expandGroups) ? " open" : ""}>
+    <summary onclick="recipeGroupOpen.set(this.parentElement.dataset.category,!this.parentElement.open)">${itemCategoryTag(category)} <small>(${items.length})</small></summary>
+    <div class="recipe-tiles">${items.map(item => `<button type="button" class="recipe-tile" data-item="${item.id}"
+      aria-pressed="${item.id === recipeSelected}" onclick="selectRecipeItem(this.dataset.item,this)"
+      ${RECIPE_DRAG_SOURCE}>
+      ${recipeIcon(item)}<span>${escHtml(item.name)}</span></button>`).join("")}</div></details>`).join("");
+  const direction = (title,list,empty) => `<section class="recipe-direction"><h4>${title}</h4>
+    ${list.length ? list.map(recipe => recipeEntry(recipe,byId,active.id)).join("") : `<p>${recipeFiltered ? "No recipes match the current filters." : empty}</p>`}</section>`;
+  return `<p class="recipe-match-count" role="status">${matching.length} ${matching.length === 1 ? "item matches" : "items match"}</p>
+    <div class="recipe-browser"><section class="recipe-panel recipe-catalog" id="recipe-items" aria-label="Item catalog">
+      ${tiles || "<p>No items match your search and category. Try changing the filters or clearing a grid.</p>"}</section>
+      ${active ? `<section class="recipe-panel">${recipeItemHeading(active)}
+        ${direction("Made from",matchedRecipes.filter(r => r.outputs.some(cell => recipeStackHas(cell,active.id))),"No recipes make this item.")}
+        ${direction("Used in",matchedRecipes.filter(r => r.slots.some(cell => recipeStackHas(cell,active.id))),"No recipes use this item.")}
+      </section>` : ""}</div>`;
+}
+function renderRecipes(view) {
+  return `<div class="recipe-content">${view.byId.size ? `${renderRecipeGrids(view)}
+      ${renderRecipeInventory(view)}
+      <div id="recipe-matches">${renderRecipeResults(view)}</div>`
+      : `<div class="recipe-panel"><p>This checklist has no recipe items yet. ${editMode ? "Use the <strong>Catalog</strong> tab" : "Press <strong>Edit</strong>, then the <strong>Catalog</strong> tab,"} to add one.</p></div>`}</div>`;
+}
+
+function renderSectionControls(recipeData) {
+  for (const id of ["checklist-actions","checklist-checks","checklist-badge","total-count","quick-codes","checklist-edit-tabs"])
+    document.getElementById(id).hidden = recipesView;
+  for (const id of ["recipe-edit-tabs","demo-pack"])
+    document.getElementById(id).hidden = !recipesView;
+  // the zip holds the checklist and the recipes together, so in Recipes the buttons name the whole pack
+  for (const [id, verb] of [["load-pack","Load"],["export-pack","Export"],["new-pack","New"]])
+    document.getElementById(id).textContent = `${verb} ${recipesView ? "Pack" : "Checklist"}`;
+  document.getElementById("recipe-filter-bar").hidden = !recipeData?.byId.size;
+  document.getElementById("edit-button").ariaPressed = String(editMode);
+  if (recipeData) document.getElementById("recipe-filter-options").innerHTML = renderRecipeFilters(recipeData);
+  document.getElementById("checklist-view").ariaPressed = String(!recipesView);
+  document.getElementById("recipes-view").ariaPressed = String(recipesView);
+}
+
 function render() {
   const pan = mindView && mindPan();
   // A jumped-to card stays visible only until a filter or search changes
@@ -2991,6 +4034,8 @@ function render() {
   mindButton.textContent = mindView ? "Back to Cards" : "Mind Map";
   mindButton.ariaPressed = String(mindView);
   document.getElementById("map-view").textContent = mapView ? "Back to Cards" : "Path Map";
+  const recipeData = recipesView ? recipeViewData(query) : null;
+  renderSectionControls(recipeData);
   renderFilterBar();
   showFilterCounts();
   syncFilterBoxes();
@@ -3000,7 +4045,7 @@ function render() {
   stickEditBar();
   document.getElementById("pack-state").textContent = packDirty ? "• edited, not exported" : "";
   const app = document.getElementById("app");
-  app.innerHTML = (mapView ? renderMap : codesView ? renderCodes : renderChecklist)(readFilters());
+  app.innerHTML = recipeData ? renderRecipes(recipeData) : (mapView ? renderMap : codesView ? renderCodes : renderChecklist)(readFilters());
   if (mindFullscreen(app) && !app.querySelector(".mind-viewport")) exitMindFullscreen(app);
   if (mindView) {
     sizeMind();
@@ -3048,7 +4093,7 @@ function fitMenu(menu) {
 
 // A tap anywhere else closes an open menu
 document.addEventListener("click", e => {
-  for (const id of ["more-menu", "edit-menu"]) {
+  for (const id of ["more-menu", "pack-menu"]) {
     const menu = document.getElementById(id);
     if (menu.open && !menu.contains(e.target)) menu.open = false;
   }
@@ -3319,6 +4364,16 @@ const ed = {
     if (!confirm(`Delete the area “${name}”?`)) return;
     if (ed.finish(editPack.deleteArea(currentPack, name), true)) ed.pick(null);
   },
+  deleteStation(n) {
+    const { name } = currentPack.stations[n];
+    if (!confirm(`Delete the station “${name}”?`)) return;
+    if (ed.finish(editPack.deleteStation(currentPack, name), true)) ed.pick(null);
+  },
+  deleteItemCategory(n) {
+    const { name } = currentPack.itemcategories[n];
+    if (!confirm(`Delete the category “${name}”?`)) return;
+    if (ed.finish(editPack.deleteItemCategory(currentPack, name), true)) ed.pick(null);
+  },
   deleteCode(n) {
     if (!confirm(`Delete the code “${currentPack.codes[n].where}”? The card's text stays as it is.`)) return;
     if (ed.finish(editPack.deleteCode(currentPack, n), true)) ed.pick(null);
@@ -3330,8 +4385,10 @@ const ed = {
     if (draft && mindFullscreen(app)) exitMindFullscreen(app);
     app.style.display = draft ? "none" : "";
     renderInventory();
-    for (const kind of ["card", "category", "area", "gear", "codes", "credits", "settings"])
+    for (const kind of ["card", "category", "area", "gear", "catalog", "itemcat", "station", "recipe", "codes", "credits", "settings"])
       document.getElementById("tab-" + kind).classList[(draft ? draft.kind : "card") === kind ? "add" : "remove"]("active");
+    const recipeAreas = document.getElementById("tab-area-recipes"); // the same Areas form, from the Recipes tabs
+    if (recipeAreas) recipeAreas.classList[(draft ? draft.kind : "card") === "area" ? "add" : "remove"]("active");
     if (!draft) { box.innerHTML = ""; return; }
     // the preview stays below whatever part of the header is stuck to the top
     const header = document.querySelector && document.querySelector("header");
@@ -3341,7 +4398,10 @@ const ed = {
     }
     const errors = draft.errors.length ? `<div class="ed-errors" role="alert"><b>Not saved:</b><ul>${draft.errors.map(e => `<li>${escHtml(e)}</li>`).join("")}</ul></div>` : "";
     combos = [];
-    box.innerHTML = `<div class="ed-layout"><div class="ed-sheet">${errors}${FORMS[draft.kind](draft.data, draft.original)}</div>${PREVIEWS[draft.kind] ? `<aside class="ed-preview" id="ed-preview" aria-label="Preview"></aside>` : ""}</div>`;
+    // the catalog is made first so its category box is combo 0 in both draws
+    const left = draft.kind === "recipe" && currentPack.catalog.length ? editorCatalog() : "";
+    const sheet = FORMS[draft.kind](draft.data, draft.original);
+    box.innerHTML = `<div class="ed-layout${left ? " recipe-edit-layout" : ""}">${left}<div class="ed-sheet">${errors}${sheet}</div>${PREVIEWS[draft.kind] ? `<aside class="ed-preview" id="ed-preview" aria-label="Preview"></aside>` : ""}</div>`;
     ed.preview();
     if (draft.errors.length) ed.toTop();
   }
@@ -3358,10 +4418,23 @@ const BLANK = {
   need: () => [""],
   alt: () => "",
   credit: () => ({ author: "", authorUrl: "", title: "", url: "" }),
-  give: () => ""
+  give: () => "",
+  area: () => ""
 };
 
 const DRAFTS = {
+  station() { return { name: "", cols: 3, rows: 3, icon: "", item: "", editing: null }; },
+  itemcat() { return { name: "", color: "", editing: null }; },
+  catalog(id) {
+    const item = currentPack.catalog.find(entry => entry.id === id);
+    return {name:"",category:"",icon:"",description:"",...item,areas:[...(item?.areas || [])]};
+  },
+  recipe(id) {
+    const recipe = currentPack.recipes.find(entry => entry.id === id);
+    const blank = () => ({item:"",qty:1});
+    return recipe ? {kind:"",note:"",...recipe, slots:recipe.slots.map(cell => cell ? {...cell} : blank()), outputs:recipe.outputs.map(cell => ({...cell}))} :
+      {title:"",station:"",kind:"",note:"",rows:3,cols:3,slots:Array.from({length:9},blank),outputs:[blank()]};
+  },
   card(id) {
     const it = id && ITEM_BY_ID[id];
     if (!it) return { type: currentPack.categories[0] ? currentPack.categories[0].key : "", area: "", title: "", needs: [], gives: [], mapNote: "", req: "", desc: "", missable: "", guide: "", steps: [BLANK.step()] };
@@ -3428,6 +4501,32 @@ document.addEventListener("click", previewEvent, true);
 document.addEventListener("change", previewEvent, true);
 
 const PREVIEWS = {
+  station(d) {
+    const cols = Math.min(RECIPE_GRID_MAX, Math.max(1, Number(d.cols) || 1)), rows = Math.min(RECIPE_GRID_MAX, Math.max(1, Number(d.rows) || 1));
+    const board = recipeGrid({ cols, rows, slots: Array.from({ length: cols * rows }, () => null) }, () => '<span class="recipe-slot" aria-hidden="true"></span>');
+    return `<section class="recipe-station"><div class="recipe-station-head"><strong class="recipe-station-name">${draftStationIcon(d)}<span>${escHtml(d.name || "(no name yet)")}</span></strong></div>
+      <div class="recipe-station-board">${board}</div></section>`;
+  },
+  catalog(d) {
+    const item = { name: d.name || "(no name yet)", category: d.category || "(no category yet)", icon: d.icon, areas: d.areas.filter(Boolean), description: d.description.trim() };
+    return `<section class="recipe-panel">${recipeItemHeading(item, true)}</section>
+      <div class="recipe-tiles"><div class="recipe-tile">${recipeIcon(item)}<span>${escHtml(item.name)}</span></div></div>`;
+  },
+  recipe(d) {
+    const byId = new Map(currentPack.catalog.map(item => [item.id, item]));
+    const entry = recipeFromDraft(d);
+    entry.slots = entry.slots.map(cell => cell && byId.has(cell.item) ? cell : null);
+    entry.outputs = entry.outputs.filter(cell => byId.has(cell.item));
+    if (!entry.slots.some(Boolean) && !entry.outputs.length) return `<p class="ed-hint">Choose ingredients and a result to see the recipe.</p>`;
+    entry.title = d.title.trim() || byId.get(entry.outputs[0]?.item)?.name || "(no name yet)";
+    // a preview is only for looking: its items do nothing when clicked or dragged
+    return `<div class="recipe-panel">${recipeEntry(entry, byId, "")}</div>`
+      .replace(/ onclick="selectRecipeItem\([^"]*"/g, "").replace(/ draggable="true" ondragstart="startRecipeDrag\(event,this\)"/g, "");
+  },
+  itemcat(d) {
+    const count = currentPack.catalog.filter(item => item.category === (d.editing ?? d.name)).length;
+    return `<div class="recipe-panel"><p><strong>${itemCategoryTag(d.name || "(no name yet)", d.color)}</strong> <small>(${count} ${count === 1 ? "item" : "items"})</small></p></div>`;
+  },
   card(d, original, trial) {
     if (!TYPES[d.type]) return `<p class="ed-hint">Add a category first.</p>`;
     const item = {
@@ -3470,7 +4569,28 @@ const PREVIEWS = {
   }
 };
 
+// the recipe a form describes, as it is saved and as the preview shows it
+function recipeFromDraft(d) {
+  const stack = cell => ({item:cell.item,qty:Number(cell.qty),
+    ...(cell.alternatives?.length ? {alternatives:cell.alternatives.filter(id => id !== cell.item)} : {})});
+  const title = d.title.trim() || currentPack.catalog.find(item => item.id === d.outputs[0]?.item)?.name || "";
+  return {title,station:d.station,kind:d.kind,note:d.note,rows:d.rows,cols:d.cols,
+    slots:d.slots.map(cell => cell.item ? stack(cell) : null),outputs:d.outputs.map(stack)};
+}
+
 const SAVERS = {
+  catalog(d,original) {
+    ed.finish(editPack.putRecipeEntry(currentPack,"catalog",{name:d.name,category:d.category,icon:d.icon,description:d.description.trim(),areas:[...new Set(d.areas.filter(Boolean))]},original));
+  },
+  recipe(d,original) {
+    ed.finish(editPack.putRecipeEntry(currentPack,"recipes",recipeFromDraft(d),original));
+  },
+  station(d) {
+    if (ed.finish(editPack.putStation(currentPack, { name: d.name, cols: d.cols, rows: d.rows, icon: d.icon, item: d.item }, d.editing), true)) ed.pick(null);
+  },
+  itemcat(d) {
+    if (ed.finish(editPack.putItemCategory(currentPack, { name: d.name, color: d.color }, d.editing), true)) ed.pick(null);
+  },
   card(d, original) {
     const requiresGear = requirements(d.needs);
     const card = { type: d.type, area: d.area, title: d.title, requiresGear, gives: d.gives.filter(Boolean), mapNote: d.mapNote, req: d.req, desc: d.desc, missable: d.missable, guide: d.guide.trim(), steps: d.steps };
@@ -3500,8 +4620,8 @@ ed.pick = function (key) {
   if (!ed.mayLeave()) return;
   const kind = draft.kind;
   const found = key === null ? null : kind === "gear" ? GEAR_BY_ID[key] : kind === "codes" ? currentPack.codes[key]
-    : kind === "area" ? currentPack.areas[key] : currentPack.categories.find(t => t.key === key);
-  draft.data = found ? { how: "", note: "", area: "", color: "", after: null, ...found, editing: kind === "area" ? found.name : key } : DRAFTS[kind]();
+    : kind === "area" ? currentPack.areas[key] : kind === "itemcat" ? currentPack.itemcategories[key] : kind === "station" ? currentPack.stations[key] : currentPack.categories.find(t => t.key === key);
+  draft.data = found ? { how: "", note: "", area: "", color: "", after: null, ...found, editing: ["area", "itemcat", "station"].includes(kind) ? found.name : key } : DRAFTS[kind]();
   draft.errors = [];
   draft.initial = JSON.stringify(draft.data);
   ed.draw();
@@ -3513,9 +4633,9 @@ ed.pick = function (key) {
 let combos = []; // the boxes of the form now drawn
 const combo = {
   // pairs are [value, text]
-  html(label, pairs, value, { path = "", free = false, disabled = false, title = "", apply, manual = false }) {
+  html(label, pairs, value, { path = "", free = false, disabled = false, title = "", apply, manual = false, seed = "" }) {
     // manual: only a click or Enter takes a choice, never just leaving the box
-    const n = combos.push({ pairs, value, path, free, apply, manual, shown: [], active: -1 }) - 1;
+    const n = combos.push({ pairs, value, path, free, apply, manual, seed, shown: [], active: -1 }) - 1;
     const text = combo.text(combos[n]);
     const box = `<div class="combo"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="${escHtml(label)}" value="${escHtml(text)}" data-combo="${n}" data-path="${path}" ${disabled ? "disabled" : ""} ${title ? `title="${escHtml(title)}"` : ""}
       onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event, this)" onblur="combo.leave(this)" /><div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div></div>`;
@@ -3535,9 +4655,10 @@ const combo = {
   },
   of: input => input.dataset.select ? input.box : combos[Number(input.dataset.combo)],
   // A filter box stands in for a hidden <select>, which still holds the value
-  forSelect(select) {
+  forSelect(select,manual) {
     return {
-      pairs: [...select.options].map(o => [o.value, o.text]), value: select.value, free: false, shown: [], active: -1,
+      pairs: [...select.options].filter(o => !manual || o.value).map(o => [o.value, o.text]),
+      value: select.value, free: false, manual, shown: [], active: -1,
       apply(value) {
         if (select.value === value) return;
         select.value = value;
@@ -3557,11 +4678,15 @@ const combo = {
   },
   open(input) {
     if (input.disabled || !input.nextElementSibling.hidden) return;
-    if (input.dataset.select) input.box = combo.forSelect(document.getElementById(input.dataset.select));
+    if (input.dataset.select) input.box = combo.forSelect(document.getElementById(input.dataset.select),input.dataset.manual === "true");
     const box = combo.of(input);
     box.shown = box.pairs; // everything, whatever is in the box now
     box.active = box.pairs.findIndex(([v]) => v === box.value);
     box.typed = false;
+    // a box can start filtered by a word, such as the name of what the choice is for; with no match it shows everything
+    const word = typeof box.seed === "function" ? box.seed() : box.seed;
+    const start = word && !box.value ? combo.matches(box.pairs, word) : [];
+    if (start.length) { input.value = word; box.typed = true; box.shown = start; box.active = -1; }
     combo.draw(input);
     input.select(); // so typing replaces the choice
   },
@@ -3632,6 +4757,8 @@ const edEntry = (name, note, edit, remove) => `<div class="ed-row ed-entry"><spa
 const edGroup = (title, rows) => `<div class="inv-group-title">${escHtml(title)} (${rows.length})</div>${rows.join("")}`;
 const named = (text, find) => text.toLowerCase().includes(find.name.trim().toLowerCase());
 const LISTS = {
+  catalog: find => recipeEditorEntries("catalog",find),
+  recipe: find => recipeEditorEntries("recipe",find),
   category(find) {
     const rows = currentPack.categories.filter(t => named(t.title, find))
       .map(t => edEntry(t.title, ` <small class="tag${colorClass(t.color)}"${colorStyle(t.color)}>${escHtml(t.tag)}</small>`, `ed.pick('${t.key}')`, `ed.deleteCategory('${t.key}')`));
@@ -3660,6 +4787,16 @@ const LISTS = {
     const rows = currentPack.areas.map((a, n) => ({ a, n })).filter(({ a }) => named(a.name, find))
       .map(({ a, n }) => edEntry(a.name, a.color ? ` <small class="tag${colorClass(a.color)}"${colorStyle(a.color)}>${a.color}</small>` : "", `ed.pick(${n})`, `ed.deleteArea(${n})`));
     return rows.join("") || `<p class="ed-hint">No area matches.</p>`;
+  },
+  station(find) {
+    const rows = currentPack.stations.map((s, n) => ({ s, n })).filter(({ s }) => named(s.name, find))
+      .map(({ s, n }) => edEntry(s.name, ` <small class="tag">${s.cols} × ${s.rows}</small>`, `ed.pick(${n})`, `ed.deleteStation(${n})`));
+    return rows.join("") || `<p class="ed-hint">No station matches.</p>`;
+  },
+  itemcat(find) {
+    const rows = currentPack.itemcategories.map((c, n) => ({ c, n })).filter(({ c }) => named(c.name, find))
+      .map(({ c, n }) => edEntry(c.name, ` <small class="tag${colorClass(c.color)}"${colorStyle(c.color)}>${currentPack.catalog.filter(item => item.category === c.name).length} items</small>`, `ed.pick(${n})`, `ed.deleteItemCategory(${n})`));
+    return rows.join("") || `<p class="ed-hint">No category matches.</p>`;
   }
 };
 
@@ -3735,7 +4872,312 @@ const asPairs = values => values.map(v => [v, v]);
 // filter choices with how many entries each holds
 const countedPairs = (all, values, held) => [["", `${all} (${held.length})`], ...values.map(v => [v, `${v} (${held.filter(h => h === v).length})`])];
 
+function recipeEditorEntries(kind, find) {
+  const isItem = kind === "catalog";
+  const entries = currentPack[isItem ? "catalog" : "recipes"];
+  return entries.filter(entry => named(isItem ? entry.name+" "+entry.category : entry.title+" "+entry.station,find))
+    .map(entry => edEntry(isItem ? entry.name : entry.title,
+      ` <small class="tag">${escHtml(isItem ? entry.category : `${entry.cols} × ${entry.rows}`)}</small>`,
+      `openRecipeEditor('${kind}','${entry.id}')`,`deleteRecipeEditorEntry('${kind}','${entry.id}')`)).join("") ||
+    '<p class="ed-hint">No matching entries.</p>';
+}
+function deleteRecipeEditorEntry(kind,id) {
+  const field = kind === "catalog" ? "catalog" : "recipes";
+  const entry = currentPack[field].find(value => value.id === id);
+  if (!entry || !ed.mayLeave() || !confirm(`Delete “${entry.name || entry.title}”?`)) return;
+  if (ed.finish(editPack.deleteRecipeEntry(currentPack,field,id))) ed.open(kind);
+}
+const recipeItemPairs = () => [["","— Empty —"],...distinct(
+  [...currentPack.catalog].sort((a,b) => a.name.localeCompare(b.name)),
+  item => item.name,item => item.category)];
+function recipeEditorList(kind, label) {
+  return `<fieldset><legend>${label}</legend>${edButton("Add new",`openRecipeEditor('${kind}')`)}
+    ${edFind()}<div id="ed-list">${LISTS[kind](draft.find)}</div></fieldset>`;
+}
+// A number box with − and + buttons, like the quantities in My Ingredients, instead of the browser's own arrows
+function numberStepper(label, value, min, max, input) {
+  const lower = label.toLowerCase();
+  return `<div class="recipe-number"><span>${label}</span><div class="recipe-stock-stepper number-stepper" role="group" aria-label="${label}">
+    <button class="recipe-stock-step" type="button" aria-label="Decrease ${lower}" aria-disabled="${Number(value) <= min}" onclick="stepNumber(this,-1)">−</button>
+    ${input}
+    <button class="recipe-stock-step" type="button" aria-label="Increase ${lower}" aria-disabled="${Number(value) >= max}" onclick="stepNumber(this,1)">+</button></div></div>`;
+}
+function stepNumber(button, change) {
+  const box = button.parentElement, input = box.querySelector("input");
+  const min = Number(input.min), max = Number(input.max);
+  const was = Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : min;
+  const next = Math.min(max, Math.max(min, was + change));
+  const [down, up] = box.querySelectorAll("button");
+  down.setAttribute("aria-disabled", String(next <= min));
+  up.setAttribute("aria-disabled", String(next >= max));
+  if (next === was) return;
+  input.value = next;
+  input.valueAsNumber = next;
+  (input.oninput || input.onchange)?.call(input);
+}
+function recipeDimensions(d) {
+  const clear = d.slots.some(cell => cell.item) ? `<button class="btn-secondary recipe-station-clear" type="button" aria-label="Clear ingredient grid"
+    title="Clear the grid, or drop an ingredient here to remove it" onclick="clearEditorGrid()" ondragover="allowEditorRemoval(event)" ondrop="dropEditorRemoval(event)">×</button>` : "";
+  return `<div class="recipe-dims">${[["Columns","cols"],["Rows","rows"]].map(([label,key]) =>
+    numberStepper(label,d[key],1,RECIPE_GRID_MAX,`<input type="number" inputmode="numeric" min="1" max="${RECIPE_GRID_MAX}" step="1" value="${d[key]}"
+       aria-label="${label}" onchange="resizeRecipeGrid('${key}',this)">`)).join("")}${clear}</div>`;
+}
+function resizedRecipeSlots(recipe, rows, cols) {
+  return Array.from({length:rows*cols},(_,i) => {
+    const r = Math.floor(i/cols), c = i%cols;
+    return r < recipe.rows && c < recipe.cols ? recipe.slots[r*recipe.cols+c] : {item:"",qty:1};
+  });
+}
+function resizeRecipeGrid(key, input) {
+  const d = draft.data, value = Number(input.value);
+  if (!Number.isInteger(value) || value < 1 || value > RECIPE_GRID_MAX) {
+    input.value = d[key];
+    return;
+  }
+  const rows = key === "rows" ? value : d.rows, cols = key === "cols" ? value : d.cols;
+  const slots = resizedRecipeSlots(d,rows,cols);
+  if (slots.filter(cell => cell.item).length < d.slots.filter(cell => cell.item).length &&
+      !confirm("Shrink the grid and remove the ingredients outside it?")) {
+    input.value = d[key]; return;
+  }
+  const before = draft.slot || 0;
+  draft.slot = Math.min(rows-1,Math.floor(before/d.cols))*cols + Math.min(cols-1,before%d.cols);
+  Object.assign(d,{rows,cols,slots});
+  ed.draw();
+}
+// choosing a station for a recipe with nothing in it gives the grid that station's size
+// a station is tied to the catalog item chosen for it, and wears that item's icon (an upload of its own is dropped)
+function pickStationIcon(id) {
+  if (!currentPack.catalog.some(entry => entry.id === id)) return;
+  Object.assign(draft.data, { item: id, icon: "" });
+  ed.draw();
+}
+// the icon a station form shows: its item's, its own upload, or what it would wear anyway
+function draftStationIcon(d) {
+  const tied = d.item && currentPack.catalog.find(entry => entry.id === d.item);
+  if (tied) return recipeIcon({ name: d.name || "?", icon: tied.icon });
+  return d.icon ? recipeIcon({ name: d.name || "?", icon: d.icon }) : stationIcon(d.name || "?");
+}
+function chooseRecipeStation(value) {
+  const d = draft.data, station = currentPack.stations.find(s => s.name === value);
+  d.station = value;
+  if (station && !d.slots.some(cell => cell.item)) {
+    d.slots = resizedRecipeSlots(d, station.rows, station.cols);
+    Object.assign(d, { rows: station.rows, cols: station.cols });
+  }
+  ed.draw();
+}
+function chooseRecipeSlot(index) {
+  const picked = draft.items?.selected;
+  if (picked && currentPack.catalog.some(item => item.id === picked)) return placeEditorItem(picked, index);
+  draft.slot = index;
+  ed.draw();
+  document.getElementById("recipe-editor-slot-"+index)?.focus?.();
+}
+// The catalog beside the recipe form: groups like Recipes, with a name filter and a category box
+const draftItems = () => draft.items || (draft.items = { name: "", category: "", open: new Map() });
+function editorCatalog() {
+  const f = draftItems(), all = currentPack.catalog;
+  const categories = [...new Set(all.map(item => item.category))].sort();
+  if (f.category && !categories.includes(f.category)) f.category = "";
+  return `<aside class="recipe-panel recipe-catalog ed-catalog" aria-label="Item catalog">
+    <div class="ed-field"><input type="text" aria-label="Filter items" placeholder="Filter items by name or category..." value="${escHtml(f.name)}"
+      oninput="filterEditorItems('name',this.value)" /></div>
+    ${combo.field("Category", countedPairs("All Categories", categories, all.map(item => item.category)), f.category, { apply: value => filterEditorItems("category", value) })}
+    <p class="ed-hint">Click an item to select it, then click slots to place it. You can also drag an item onto a slot.</p>
+    <div id="ed-items">${editorItemTiles()}</div></aside>`;
+}
+function editorItemTiles() {
+  const f = draftItems(), query = f.name.trim().toLowerCase();
+  const items = [...currentPack.catalog].sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name, undefined, { numeric: true }))
+    .filter(item => matchesRecipeSearch(item, query) && (!f.category || item.category === f.category));
+  const picked = currentPack.catalog.find(item => item.id === f.selected);
+  if (!picked) f.selected = "";
+  const bar = picked ? `<div class="recipe-placement">${recipeIcon(picked)}<span>Selected <strong>${escHtml(picked.name)}</strong></span>
+    <button class="btn-secondary" type="button" onclick="selectEditorItem('${picked.id}')">Clear selection</button></div>` : "";
+  if (!items.length) return bar + "<p>No items match.</p>";
+  const groups = new Map();
+  for (const item of items) groups.set(item.category, [...(groups.get(item.category) || []), item]);
+  const expand = Boolean(query || f.category);
+  return bar + `<p class="recipe-match-count" role="status">${items.length} ${items.length === 1 ? "item matches" : "items match"}</p>` +
+    [...groups].map(([category, list]) => `<details class="recipe-group" data-category="${escHtml(category)}"${(f.open.get(category) ?? expand) ? " open" : ""}>
+    <summary onclick="draft.items.open.set(this.parentElement.dataset.category,!this.parentElement.open)">${itemCategoryTag(category)} <small>(${list.length})</small></summary>
+    <div class="recipe-tiles">${list.map(item => `<button type="button" class="recipe-tile" data-item="${item.id}" aria-pressed="${item.id === f.selected}" onclick="selectEditorItem(this.dataset.item)" ${RECIPE_DRAG_SOURCE}>
+      ${recipeIcon(item)}<span>${escHtml(item.name)}</span></button>`).join("")}</div></details>`).join("");
+}
+// one click selects an item, like in Recipes; another click on it lets go
+function selectEditorItem(id) {
+  const f = draftItems();
+  f.selected = f.selected === id ? "" : id;
+  const list = document.getElementById("ed-items");
+  if (list) list.innerHTML = editorItemTiles();
+}
+function filterEditorItems(key, value) {
+  draftItems()[key] = value;
+  const list = document.getElementById("ed-items");
+  if (list) list.innerHTML = editorItemTiles();
+}
+// puts the item in a slot (the selected one unless a drop says which), keeping the catalog where you scrolled it
+function placeEditorItem(id, index = draft.slot || 0) {
+  if (!draft || draft.kind !== "recipe" || !currentPack.catalog.some(item => item.id === id) || !draft.data.slots[index]) return;
+  const panel = () => document.querySelector && document.querySelector(".ed-catalog");
+  const scrolled = panel() ? panel().scrollTop : 0;
+  draft.slot = index;
+  ed.set(`slots.${index}.item`, id);
+  ed.draw();
+  if (panel()) panel().scrollTop = scrolled;
+  document.getElementById("recipe-editor-slot-"+index)?.focus?.();
+}
+function dropEditorSlot(event, index) {
+  const id = event.dataTransfer.getData(RECIPE_DRAG);
+  if (!id) return;
+  event.preventDefault();
+  const from = event.dataTransfer.getData(RECIPE_EDITOR_DRAG);
+  if (from === "") return placeEditorItem(id, index);
+  // dragged from another slot of this grid: the two swap
+  const slots = draft.data.slots, a = Number(from);
+  if (!Number.isInteger(a) || !slots[a] || !slots[index] || a === index) return;
+  [slots[a], slots[index]] = [slots[index], slots[a]];
+  draft.slot = index;
+  ed.draw();
+  document.getElementById("recipe-editor-slot-"+index)?.focus?.();
+}
+// right click or Delete on a filled slot empties it
+function clearEditorSlot(event, index) {
+  if (!draft || draft.kind !== "recipe" || !draft.data.slots[index]?.item) return;
+  event.preventDefault();
+  draft.data.slots[index] = {item:"",qty:1};
+  draft.slot = index;
+  ed.draw();
+  document.getElementById("recipe-editor-slot-"+index)?.focus?.();
+}
+function clearEditorGrid() {
+  draft.data.slots = draft.data.slots.map(() => ({item:"",qty:1}));
+  ed.draw();
+}
+function allowEditorRemoval(event) {
+  if (!event.dataTransfer.types.includes(RECIPE_EDITOR_DRAG)) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+}
+function dropEditorRemoval(event) {
+  const from = event.dataTransfer.getData(RECIPE_EDITOR_DRAG);
+  if (from === "") return;
+  clearEditorSlot(event, Number(from));
+}
+function editorRecipeSlot(d, index) {
+  const item = currentPack.catalog.find(item => item.id === d.slots[index].item);
+  const label = `Slot ${Math.floor(index/d.cols)+1}, ${index%d.cols+1}: ${item?.name || "empty"}`;
+  return {label, content:item ? recipeIcon(item) : '<span aria-hidden="true">+</span>'};
+}
+function editRecipeSlot(index, value) {
+  ed.set(`slots.${index}.item`,value);
+  const button = document.getElementById("recipe-editor-slot-"+index);
+  if (button) {
+    const {label,content} = editorRecipeSlot(draft.data,index);
+    button.innerHTML = content;
+    button.title = button.ariaLabel = label;
+  }
+}
+function recipeQuantity(path, value) {
+  return numberStepper("Quantity",value,1,999,`<input type="number" inputmode="numeric" min="1" max="999" step="1" value="${escHtml(value)}"
+    aria-label="Quantity" data-path="${path}" oninput="ed.set(this.dataset.path,this.value)">`);
+}
+function clearRecipeAlternatives(path, cell) {
+  return cell.alternatives?.length ?
+    edButton(`Clear ${cell.alternatives.length} alternatives`,`ed.set('${path}.alternatives',[]);ed.draw()`) : "";
+}
+function addRecipeOutput() {
+  if (draft.data.outputs.length < RECIPE_OUTPUT_MAX) draft.data.outputs.push({item:"",qty:1});
+  ed.draw();
+}
+async function uploadRecipeIcon(input) {
+  const file = input.files?.[0], active = draft;
+  if (!file) return;
+  let url;
+  try {
+    if (file.size > 5*1024*1024 || !/\.(png|jpe?g|webp|gif)$/i.test(file.name))
+      throw new Error("Choose a PNG, JPEG, WebP or GIF under 5 MB.");
+    url = URL.createObjectURL(file);
+    const image = new Image();
+    await new Promise((resolve,reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("This image could not be opened."));
+      image.src = url;
+    });
+    if (draft !== active) return;
+    let icon = "";
+    for (const side of [48,32,24,16]) { // a busy picture may only fit at a smaller size
+      const ratio = Math.min(1,side/Math.max(image.naturalWidth,image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1,Math.round(image.naturalWidth*ratio));
+      canvas.height = Math.max(1,Math.round(image.naturalHeight*ratio));
+      canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
+      icon = canvas.toDataURL("image/png");
+      if (isCatalogIcon(icon)) break;
+      icon = "";
+    }
+    if (!icon) throw new Error("This image could not be made into a small icon.");
+    active.data.icon = icon;
+    if (active.kind === "station") active.data.item = ""; // an upload replaces the item it was tied to
+    active.errors = [];
+    ed.draw();
+  } catch (error) {
+    if (draft === active) { active.errors = [error.message]; ed.draw(); }
+  } finally { if (url) URL.revokeObjectURL(url); }
+}
+
 const FORMS = {
+  catalog(d,original) {
+    const categories = currentPack.itemcategories.map(c => c.name).sort();
+    return `${edTitle("Catalog")}
+      <h3>${original ? "Edit item" : "New item"}</h3>
+      ${edField("Item name","name",d.name,'maxlength="120"')}
+      ${combo.field("Category",asPairs(categories),d.category,{path:"category",free:true})}
+      <fieldset><legend>Where to get it (areas)</legend>${d.areas.map((a, n) => `<div class="ed-row">
+          <div class="ed-field">${combo.html("Area (type to search)", asPairs(areaNames()), a, { path: `areas.${n}` })}</div>
+          ${edButton("✕", `ed.remove('areas', ${n})`, 'title="Remove this area"')}
+        </div>`).join("")}${edButton("+ Area", "ed.add('areas', 'area')")}${areaNames().length ? "" : `<p class="ed-hint">Add an area first, with the <b>Areas</b> button.</p>`}</fieldset>
+      <label class="ed-field"><span>Description (optional)</span><textarea rows="3" maxlength="500" data-path="description" oninput="ed.set(this.dataset.path, this.value)">${escHtml(d.description)}</textarea></label>
+      <div class="ed-row">${recipeIcon({name:d.name || "?",icon:d.icon})}
+        <label class="ed-field"><span>Icon (optional)</span><input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onchange="uploadRecipeIcon(this)"></label>
+        ${d.icon ? edButton("Remove icon","ed.set('icon','');ed.draw()") : ""}</div>
+      <div class="ed-actions">${edButton("Save item","ed.save()")}${edButton("Cancel","ed.close()")}</div>
+      ${recipeEditorList("catalog","Items")}`;
+  },
+  recipe(d,original) {
+    const head = edTitle("Recipes"), list = recipeEditorList("recipe","Recipes");
+    if (!currentPack.catalog.length) return head + list + '<p class="ed-hint">Add your ingredients and results to the catalog first.</p>' +
+      edButton("Add catalog item","openRecipeEditor('catalog')");
+    const pairs = recipeItemPairs(), index = draft.slot || 0;
+    const cell = (_,i) => {
+      const {label,content} = editorRecipeSlot(d,i);
+      return `<button type="button" class="recipe-slot" id="recipe-editor-slot-${i}" aria-pressed="${index===i}"
+        aria-label="${escHtml(label)}" title="${escHtml(label)}" onclick="chooseRecipeSlot(${i})"
+        data-editor-slot="${i}" ${d.slots[i].item ? 'draggable="true" ondragstart="startRecipeDrag(event,this)"' : ""}
+        oncontextmenu="clearEditorSlot(event,${i})" onkeydown="if(event.key==='Delete'||event.key==='Backspace') clearEditorSlot(event,${i})"
+        ondragover="allowRecipeDrop(event)" ondrop="dropEditorSlot(event,${i})">${content}</button>`;
+    };
+    const outputs = d.outputs.map((entry,i) => `<div class="ed-row">
+      ${combo.field(`Result ${i+1}`,pairs,entry.item,{path:`outputs.${i}.item`})}
+      <div class="recipe-dims">${recipeQuantity(`outputs.${i}.qty`,entry.qty)}</div>
+      ${clearRecipeAlternatives(`outputs.${i}`,entry)}
+      ${d.outputs.length > 1 ? edButton("Remove",`ed.remove('outputs',${i})`) : ""}</div>`).join("");
+    return `${head}<h3>${original ? "Edit recipe" : "New recipe"}</h3>
+      ${edField("Recipe name (defaults to the first result)","title",d.title,'maxlength="120"')}
+      ${combo.field("Station", [["","Not set"],...currentPack.stations.map(s => [s.name,s.name])], d.station, { apply: value => chooseRecipeStation(value) })}${currentPack.stations.length ? "" : `<p class="ed-hint">Add a station first, with the <b>Stations</b> tab.</p>`}
+      ${combo.field("Pattern", Object.entries(RECIPE_PATTERN_NAMES).map(([key,name]) => [key === "grid" ? "" : key, name]), d.kind,{path:"kind"})}
+      ${edField("Recipe note (optional)","note",d.note,'maxlength="5000"')}
+      <fieldset><legend>Ingredient grid</legend>${recipeDimensions(d)}
+        <div class="recipe-editor-grid">${recipeGrid(d,cell)}</div>
+        <div class="ed-row">${combo.field("Ingredient in selected slot",pairs,d.slots[index].item,{apply:value=>editRecipeSlot(index,value)})}
+          <div class="recipe-dims">${recipeQuantity(`slots.${index}.qty`,d.slots[index].qty)}</div>
+          ${clearRecipeAlternatives(`slots.${index}`,d.slots[index])}</div></fieldset>
+      <fieldset><legend>Results</legend>${outputs}
+        ${d.outputs.length < RECIPE_OUTPUT_MAX ? edButton("+ Result","addRecipeOutput()") : ""}</fieldset>
+      <div class="ed-actions">${edButton("Save recipe","ed.save()")}${edButton("Cancel","ed.close()")}</div>
+      ${list}`;
+  },
   card(d, original) {
     const gears = gearPairs(), needed = reqPairs(original);
     const needs = d.needs.map((need, n) => `<div class="ed-row">
@@ -3807,6 +5249,35 @@ const FORMS = {
       </fieldset>
       <div class="ed-row">${edFind()}</div>
       <div id="ed-list">${LISTS.area(draft.find)}</div>`;
+  },
+  station(d) {
+    const size = (label, key) => numberStepper(label, d[key], 1, RECIPE_GRID_MAX, `<input type="number" inputmode="numeric" min="1" max="${RECIPE_GRID_MAX}" step="1" value="${escHtml(d[key])}"
+      aria-label="${label}" oninput="ed.set('${key}', this.value)">`);
+    return `${edTitle("Stations")}
+      <fieldset><legend>${d.editing ? "Change station" : "Add station"}</legend>
+        ${edField("Name (a crafting table, a furnace…)", "name", d.name, 'maxlength="120"')}
+        <div class="recipe-dims">${size("Columns", "cols")}${size("Rows", "rows")}</div>
+        <div class="ed-row">${draftStationIcon(d)}
+          <label class="ed-field"><span>Upload an icon (optional)</span><input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onchange="uploadRecipeIcon(this)"></label>
+          ${d.icon || d.item ? edButton("Remove icon", "ed.set('icon','');ed.set('item','');ed.draw()") : ""}</div>
+        ${currentPack.catalog.some(item => item.icon) ? combo.field("Icon from the catalog", currentPack.catalog.filter(item => item.icon)
+          .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map(item => [item.id, `${item.name} · ${item.category}`]), d.item,
+          { manual: true, seed: () => draft.data.name, apply: pickStationIcon }) : ""}
+        <p class="ed-hint">The biggest grid a recipe made here can use. A recipe may use less of it.</p>
+        <div class="ed-actions">${edButton(d.editing ? "Save station" : "Add station", "ed.save()")}${d.editing ? edButton("Cancel", "ed.pick(null)") : ""}</div>
+      </fieldset>
+      <div class="ed-row">${edFind()}</div>
+      <div id="ed-list">${LISTS.station(draft.find)}</div>`;
+  },
+  itemcat(d) {
+    return `${edTitle("Item Categories")}
+      <fieldset><legend>${d.editing ? "Change category" : "Add category"}</legend>
+        ${edField("Name", "name", d.name, 'maxlength="120"')}
+        ${edColor(d.color, true)}
+        <div class="ed-actions">${edButton(d.editing ? "Save category" : "Add category", "ed.save()")}${d.editing ? edButton("Cancel", "ed.pick(null)") : ""}</div>
+      </fieldset>
+      <div class="ed-row">${edFind()}</div>
+      <div id="ed-list">${LISTS.itemcat(draft.find)}</div>`;
   },
   // choose an area, then a card in it: every code belongs to one card
   codes(d) {

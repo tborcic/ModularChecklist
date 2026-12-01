@@ -14,11 +14,44 @@ Progress and notes are stored in the browser. Under **More**, use **Export Progr
 
 ## Make or share a checklist
 
-1. Choose **Edit → New Checklist** to start a new game, or **Edit → Load Checklist** to open an existing pack.
-2. Choose **Edit → Edit Checklist** to manage categories, areas, gear, codes, credits, and settings. Use **Add Card** in an area to add its steps, prerequisites, and rewards.
+1. Choose **Pack → New Checklist** to start a new game, or **Pack → Load Checklist** to open an existing pack.
+2. Press **Edit** to manage categories, areas, gear, codes, credits, and settings. Use **Add Card** in an area to add its steps, prerequisites, and rewards.
 3. Choose **Export Checklist** to download a ZIP you can share or load later. The ZIP contains the checklist itself. Use **Export Progress** separately to save your ticks and notes.
 
 A pack is a ZIP of JSON files. Export an example to see the format. The main files are `config.json`, `categories.json`, `gear.json`, and `cards.json`. A pack can also include `areas.json`, `codes.json`, `credits.json`, and `history.json`. Keep the save ID and storage prefix stable once players have started tracking progress.
+
+## Browse or make recipes
+
+Switch between **Checklist** and **Recipes** at the top. Each section shows its own controls and remembers its own search. In **Recipes**, expand a category to see its items, or use search and filters to open matching groups. Select an item to see **Made from** and **Used in**, then select an ingredient or result to look it up.
+
+- Filter outputs by **Area**, **Station**, **Uses ingredient**, **Recipe pattern**, or **Has recipe**. The counts reflect the other filters.
+- Expand **Crafting grids** and select an item in the catalog or a recipe. Click slots to place the selected item, or drag an item into a slot. Drag between grid slots to move or swap items. Right-click a filled slot, press **Delete** while it is focused, or drag its item onto the station's **×** to remove it. Click **×** to clear the whole grid.
+- Each filled grid shows recipes that can use those items together. Recipes can fill the empty slots with other ingredients. When you fill more than one station, the results include matches from any of them. A station uses the icon of the catalog item with the same name.
+- Drag an ingredient onto **My Ingredients**, or open it to add ingredients by name. Each drop adds one. Use **−** and **+** or type a quantity directly. Turn on **Craftable** to check one recipe at a time against what you entered. Special recipes can have extra rules in their notes. Inventory and grid searches last for the current page session.
+
+1. Press **Edit** in Recipes, then the **Catalog** tab, to add items, choose or type a category, say which area each can be obtained in, add a description, and upload optional icons. Areas are made in the **Areas** tab, the same form as in the checklist, the **Stations** tab holds the crafting grids that recipes choose from (each can be tied to a catalog item, or have an uploaded icon), and the **Categories** tab gives the catalog's categories their colours the same way. Each form shows a preview. Catalog items are separate from checklist Gear and its progress.
+2. Use the **Recipes** tab to choose the ingredient grid’s rows and columns. Select a slot, choose its ingredient and quantity, and leave the other slots empty as needed. The catalog is listed beside the form: filter it, click an item to select it, then click slots to place it (or drag it onto a slot). Right click a slot to empty it, or use **×** to clear the grid. Set one or more results beside the grid.
+3. Use **Pack → Export Pack** to share the catalog, recipes and icons with the pack. **Pack → Download Demo Pack** provides a separate Minecraft crafting example. Open it with **Pack → Load Pack**.
+
+Recipes are saved in the optional `catalog.json` and `recipes.json` files. Icons are embedded as small PNGs.
+
+### Minecraft Java recipe pack
+
+With Python 3.11 or later installed, run this from the project directory:
+
+```powershell
+python tools/import_minecraft_recipes.py --latest
+```
+
+The script checks Mojang's launcher manifest for the latest stable Java release and verifies the client against Mojang's checksum. It reuses a matching installed client when available. Otherwise, it downloads the official client into the ignored `local-packs/` folder. The ZIP goes into `local-packs/latest/`. Use `--output-dir` to choose another folder or `--minecraft-dir` for a custom launcher directory. If a newer release uses an unsupported recipe format, the script reports the error before writing a pack.
+
+To pick a compatible client explicitly:
+
+```powershell
+python tools/import_minecraft_recipes.py "$env:APPDATA/.minecraft/versions/26.3/26.3.jar" local-packs/minecraft-java-26-3-recipes.zip
+```
+
+Open the ZIP with **Pack → Load Checklist** in Checklist or **Pack → Load Pack** in Recipes. The importer reads the vanilla recipe files, resolves tags into ingredient alternatives, and records variant notes for recipes with contextual results. It renders thumbnails from the client’s inventory models when items share a flat texture, so shapes such as buttons, planks, and stairs are easy to tell apart. Entity-rendered items such as chests and heads use simplified previews. Regular, splash, and lingering potions use their Java 26.3 effect colors. Variants with the same effect color can share an icon. The generated ZIP stays in the ignored `local-packs/` folder. Add `--no-textures` to generate a version without thumbnails. The pack also carries the stations (a crafting table, a furnace… each with its grid size, tied to the catalog item named like it) and the three item categories with colours, so Recipes opens fully set up. Every item also gets its areas, read from the game's own files: **Crafted** for anything a recipe makes, **Mined** for a block that only drops itself, and one area for each villager, mob, chest, block or other loot table that gives it (Black Banner: Crafted, Cartographer, Shepherd). An item nothing gives, such as a spawn egg or the barrier, has no area. Items the game describes, such as banner patterns, keep that description. The files hold no place names such as Overworld or Nether, so the areas name where an item comes from, not a dimension.
 
 ## Check changes
 
