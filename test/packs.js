@@ -28,6 +28,22 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   assert.match(app(), /id="mind-all-cards" aria-pressed="true"/);
   assert.deepStrictEqual(visibleCards(app()).sort(), visibleCards(normalCards).sort());
   assert.doesNotMatch(app(), /class="mind-node"/);
+  assert.match(app(), /data-mind-area="Example Harbour"/);
+  const hiddenLinks = plain(call(`(() => {
+    const before = checkedSet;
+    try {
+      checkedSet = new Set(["pz1"]);
+      const bridged = mindGraph(["k1","t1"],true).edges;
+      checkedSet.add("k1");
+      const completed = mindGraph(["t1"],true).edges;
+      return {bridged,completed};
+    } finally { checkedSet = before; }
+  })()`));
+  assert.deepStrictEqual(hiddenLinks.bridged, [{from:"k1",to:"t1",via:["pz1"],optional:false}]);
+  assert.equal(hiddenLinks.completed[0].completed, true);
+  assert.equal(hiddenLinks.completed[0].reasons[0].from, "pz1");
+  assert.equal(app().match(/all-cards-title"><span>All Cards<\/span><span class="section-count">([^<]+)/)?.[1],
+    el("total-count").textContent, "the map and header show the same completion count");
   el("search").value = "no cards match this query";
   call("render()");
   assert.match(app(), /No matching cards found/);

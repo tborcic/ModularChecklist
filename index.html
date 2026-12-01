@@ -231,6 +231,7 @@
     .mind-plane .mind-tree { margin:0 }
     .mind-section { position:relative; overflow-wrap:anywhere }
     .mind-section .section-title { position:absolute; z-index:1; top:12px; left:18px; width:240px; margin:0; padding:.6rem; border:2px solid var(--line,var(--accent)); border-radius:1rem; background:var(--surface); justify-content:center; text-align:center; flex-wrap:wrap }
+    .mind-section .all-cards-title { flex-direction:column; align-items:center; gap:.2rem }
     .mind-section .region-progress { display:none }
     .mind-section .item { position:absolute; width:312px; box-sizing:border-box; padding:.55rem .65rem }
     .mind-section .item-meta { margin-top:.3rem; gap:.3rem }
@@ -241,6 +242,10 @@
     .mind-section .req-block { margin-bottom:.45rem }
     .mind-section .optional-edge { stroke-dasharray:6 5 }
     .mind-section svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; stroke:var(--accent); fill:none; stroke-width:2 }
+    .mind-section .completed-edge { stroke:var(--green) }
+    .mind-area { position:absolute; border:1px solid var(--line,var(--border)); border-radius:14px; background:color-mix(in srgb,var(--surface) 30%,transparent); pointer-events:none }
+    .mind-area .item { pointer-events:auto }
+    .mind-area-heading { position:absolute; top:10px; left:14px; max-width:calc(100% - 28px); color:var(--muted); font-weight:650 }
     .mind-tree { position:relative; isolation:isolate; background:radial-gradient(ellipse at center,var(--surface),transparent 68%) }
     .mind-tree svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
     .mind-tree .branch-edge { fill:none; stroke:var(--accent); stroke-width:2; stroke-linecap:round }
@@ -586,7 +591,7 @@
 
 <script id="data">
 // Bump this on each release; it is shown next to the title and saved in exports.
-const APP_VERSION = "0.29.2";
+const APP_VERSION = "0.30.0";
 
 // The built-in example, shaped like a pack zip: one entry per JSON file.
 // Written in our own words from the guide named in "credits". [[?text]] is a spoiler, [[id|text]] links to a card.
@@ -2148,9 +2153,13 @@ function renderInventory() {
   document.getElementById("inventory-grid-container").innerHTML = html || `<div class="empty-state">No items match.</div>`;
 }
 
+function totalCardProgress() {
+  return `${ITEMS.filter(isDone).length} / ${ITEMS.length}`;
+}
+
 function updateStats() {
   const card = (label, value) => `<div class="stat-card"><div class="stat-label">${label}</div><div class="stat-value">${value}</div></div>`;
-  const total = `${ITEMS.filter(isDone).length} / ${ITEMS.length}`;
+  const total = totalCardProgress();
   document.getElementById("total-count").textContent = total;
   let html = card("All Cards", total);
   for (const [type, t] of Object.entries(TYPES)) {
@@ -2363,18 +2372,19 @@ function toggleMindDetails(details) {
   sizeMind();
 }
 
-// Only draw links between visible cards. An item requirement resolves to
-// the card that gives it, and alternative requirements use dashed arrows.
-function mindGraph(ids) {
-  const edges = [];
+// An item requirement resolves to its source card. Optionally keep completed
+// cards in the graph so their links can be represented when the cards are hidden.
+function mindGraph(ids, bridgeCompleted = false) {
+  const direct = [];
   const visible = new Set(ids);
-  for (const to of ids) {
+  const included = bridgeCompleted ? new Set([...ids,...ITEMS.filter(isDone).map(c => c.id)]) : visible;
+  for (const to of included) {
     const sources = new Map();
     for (const requirement of ITEM_BY_ID[to].requiresGear) {
       const optional = Array.isArray(requirement);
       for (const id of optional ? requirement : [requirement]) {
         const from = reqSource(id);
-        if (from && from !== to && visible.has(from)) {
+        if (from && from !== to && included.has(from)) {
           const source = sources.get(from) || {from,to,optional:true,requirements:[]};
           source.optional &&= optional;
           if (!source.requirements.includes(requirement)) source.requirements.push(requirement);
@@ -2382,9 +2392,50 @@ function mindGraph(ids) {
         }
       }
     }
-    edges.push(...sources.values());
+    direct.push(...sources.values());
   }
-  return {edges, levels: mindLevels(ids,edges)};
+  const edges = bridgeCompleted ? bridgeMindEdges(visible,direct) : direct;
+  return {edges, levels: mindLevels(ids,edges.filter(edge => !edge.completed))};
+}
+
+function bridgeMindEdges(visible, direct) {
+  const parents = new Map();
+  for (const edge of direct) {
+    if (!parents.has(edge.to)) parents.set(edge.to,[]);
+    parents.get(edge.to).push(edge);
+  }
+  const edges = [];
+  for (const to of visible) {
+    const links = new Map(), completed = [];
+    for (const edge of parents.get(to) || []) {
+      if (visible.has(edge.from)) links.set(edge.from,edge);
+    }
+    for (const edge of parents.get(to) || []) {
+      if (visible.has(edge.from)) continue;
+      const queue = [{id:edge.from,via:[],optional:edge.optional}];
+      const seen = new Map();
+      let foundVisible = false;
+      for (let i=0; i<queue.length; i++) {
+        const {id,via,optional} = queue[i];
+        if (id === to) continue;
+        if (visible.has(id)) {
+          foundVisible = true;
+          const previous = links.get(id);
+          if (!previous || (previous.via && previous.optional && !optional)) links.set(id,{from:id,to,via,optional});
+          continue;
+        }
+        if (seen.has(id) && (optional || !seen.get(id))) continue;
+        seen.set(id,optional);
+        for (const parent of parents.get(id) || []) {
+          queue.push({id:parent.from,via:[id,...via],optional:optional || parent.optional});
+        }
+      }
+      if (!foundVisible) completed.push(edge);
+    }
+    edges.push(...links.values());
+    if (completed.length) edges.push({to, completed:true, optional:completed.every(e => e.optional), reasons:completed});
+  }
+  return edges;
 }
 
 function mindLevels(ids, edges) {
@@ -2441,11 +2492,11 @@ function mindOverviewGraph(groups) {
 }
 
 let mindConnections = [];
-function mindArrow(index, label, shape, style, marker, selected = false) {
+function mindArrow(index, label, shape, style, marker, selected = false, startMarker = "") {
   return `<g class="mind-edge" role="button" tabindex="0" aria-label="${escHtml(label)}"
     aria-pressed="${selected}" data-edge="${index}" onclick="showMindConnection(this)"
     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showMindConnection(this)}">
-    <path class="edge-line ${style}" marker-end="url(#${marker})" d="${shape}"/>
+    <path class="edge-line ${style}" marker-end="url(#${marker})"${startMarker ? ` marker-start="url(#${startMarker})"` : ""} d="${shape}"/>
     <path class="edge-hit" d="${shape}"/>
   </g>`;
 }
@@ -2461,61 +2512,122 @@ function showMindConnection(arrow) {
     return;
   }
   arrow.setAttribute("aria-pressed","true");
-  const rows = connection.reasons.flatMap(edge => edge.requirements.map(req => {
-    const text = escHtml(reqLabel(req));
-    const needed = req === edge.from ? itemLink(edge.from) : `${text} · from ${itemLink(edge.from)}`;
-    const condition = Array.isArray(req) ? " needs one of these: " : " needs ";
-    return `<li>${itemLink(edge.to)}${condition}${needed}</li>`;
-  }));
+  const rows = connection.reasons.flatMap(edge => {
+    if (edge.via) return `<li>${itemLink(edge.from)} → ${edge.via.map(itemLink).join(" → ")} → ${itemLink(edge.to)}${edge.optional ? " (alternative route)" : ""}</li>`;
+    return edge.requirements.map(req => {
+      const text = escHtml(reqLabel(req));
+      const needed = req === edge.from ? itemLink(edge.from) : `${text} · from ${itemLink(edge.from)}`;
+      const condition = Array.isArray(req) ? " needs one of these: " : " needs ";
+      return `<li>${itemLink(edge.to)}${condition}${needed}</li>`;
+    });
+  });
   panel.innerHTML = `<strong>${escHtml(connection.label)}</strong><ul>${rows.join("")}</ul>`;
   panel.hidden = false;
 }
 
-function layoutMindSection(section) {
-  const cards = [...section.querySelectorAll(".item")];
-  const heading = section.querySelector(".section-title");
-  const {edges, levels} = mindGraph(cards.map(card => card.id.slice(5)));
+function placeMindCards(cards, levels, left, top, positions, area) {
   const columns = new Map();
   for (const card of cards) {
     const level = levels.get(card.id.slice(5));
     if (!columns.has(level)) columns.set(level, []);
     columns.get(level).push(card);
   }
-  const top = heading.offsetHeight + 40, gap = 20, positions = new Map();
-  let width = 280, bottom = top;
+  let right = left, bottom = top;
   for (const [level, column] of columns) {
-    const x = 18 + level*388;
+    const x = left + level*388;
     let y = top;
     for (const card of column) {
       card.style.left = x+"px";
       card.style.top = y+"px";
-      positions.set(card.id.slice(5), {x, y, w:card.offsetWidth, h:card.offsetHeight});
-      y += card.offsetHeight+gap;
-      width = Math.max(width,x+card.offsetWidth+18);
+      positions.set(card.id.slice(5), {x, y, w:card.offsetWidth, h:card.offsetHeight, level, area});
+      y += card.offsetHeight+20;
+      right = Math.max(right,x+card.offsetWidth+18);
     }
     bottom = Math.max(bottom,y);
   }
+  return {right,bottom};
+}
+
+function placeMindAreas(areas, edges, top, positions) {
+  const allCards = new Map();
+  for (const card of ITEMS) {
+    if (!allCards.has(card.area)) allCards.set(card.area,[]);
+    allCards.get(card.area).push(card);
+  }
+  const {levels} = mindOverviewGraph(areaList().map(key => ({key,cards:allCards.get(key) || []})));
+  const columns = new Map();
+  for (const area of areas) {
+    const name = area.dataset.mindArea;
+    const cards = [...area.querySelectorAll(".item")];
+    const ids = new Set(cards.map(card => card.id.slice(5)));
+    const localLevels = mindLevels([...ids],edges.filter(e => ids.has(e.from) && ids.has(e.to)));
+    area.style.width = "388px";
+    const local = new Map();
+    const heading = area.querySelector(".mind-area-heading");
+    const bounds = placeMindCards(cards,localLevels,52,heading.offsetHeight+26,local,name);
+    area.style.width = bounds.right+2+"px";
+    area.style.height = bounds.bottom+2+"px";
+    const level = levels.get(name) || 0;
+    if (!columns.has(level)) columns.set(level,[]);
+    columns.get(level).push({area,local});
+  }
+  let x = 18, right = 280, bottom = top;
+  for (const level of [...columns.keys()].sort((a,b) => a-b)) {
+    let y = top, far = x;
+    for (const {area,local} of columns.get(level)) {
+      area.style.left = x+"px";
+      area.style.top = y+"px";
+      for (const [id,card] of local) positions.set(id,{...card,x:card.x+x+area.clientLeft,y:card.y+y+area.clientTop});
+      far = Math.max(far,x+area.offsetWidth);
+      bottom = Math.max(bottom,y+area.offsetHeight+20);
+      y += area.offsetHeight+28;
+    }
+    right = Math.max(right,far+18);
+    x = far+64;
+  }
+  return {right,bottom};
+}
+
+function layoutMindSection(section) {
+  const cards = [...section.querySelectorAll(".item")];
+  const heading = section.querySelector(".section-title");
+  const areas = [...section.querySelectorAll(".mind-area")];
+  const {edges, levels} = mindGraph(cards.map(card => card.id.slice(5)),section.hasAttribute("data-bridge-completed"));
+  const top = heading.offsetHeight + 40, positions = new Map();
+  const {right,bottom} = areas.length ? placeMindAreas(areas,edges,top,positions) :
+    placeMindCards(cards,levels,18,top,positions);
   let bypass = 0;
   const selected = section.querySelector('.mind-edge[aria-pressed="true"]')?.dataset.edge;
   mindConnections = edges.map(edge => ({
-    label: ITEM_BY_ID[edge.from].title + " → " + ITEM_BY_ID[edge.to].title, reasons:[edge]
+    label: (edge.completed ? "Completed prerequisites" : ITEM_BY_ID[edge.from].title) + " → " + ITEM_BY_ID[edge.to].title,
+    reasons:edge.reasons || [edge]
   }));
-  const paths = edges.map(({from,to,optional}, index) => {
+  const paths = edges.map(({from,to,optional,completed}, index) => {
     const source = positions.get(from), target = positions.get(to);
-    const x = source.x+source.w, y = source.y+source.h/2;
     const tx = target.x-3, ty = target.y+target.h/2;
+    const label = mindConnections[index].label, isSelected = String(index) === selected;
+    if (completed) {
+      const y = target.y+Math.min(22,target.h/3);
+      return mindArrow(index,label,`M ${tx-28} ${y} H ${tx}`,
+        optional ? "completed-edge optional-edge" : "completed-edge","mind-done-arrow",isSelected,"mind-done-start");
+    }
+    const x = source.x+source.w, y = source.y+source.h/2;
     const bridge = (x+tx)/2;
     let d = `M ${x} ${y} C ${bridge} ${y}, ${bridge} ${ty}, ${tx-15} ${ty} H ${tx}`;
-    if (levels.get(to)-levels.get(from) !== 1) {
+    const adjacent = source.area === target.area ? target.level-source.level === 1 : tx-x >= 30 && tx-x < 155;
+    if (!adjacent) {
       const lane = bottom + (++bypass)*9;
       d = `M ${x} ${y} H ${x+15} V ${lane} H ${tx-15} V ${ty} H ${tx}`;
     }
-    return mindArrow(index,mindConnections[index].label,d,optional ? "optional-edge" : "required-edge","mind-arrow",String(index)===selected);
+    return mindArrow(index,label,d,optional ? "optional-edge" : "required-edge","mind-arrow",isSelected);
   });
-  section.style.width = width+"px";
+  section.style.width = Math.max(280,right)+"px";
   section.style.height = bottom+bypass*9+12+"px";
-  section.querySelector("svg").innerHTML =
-    '<defs><marker id="mind-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 8 4 L 0 8 Z" fill="var(--accent)" stroke="none"/></marker></defs>'+paths.join("");
+  const marker = (id,color) => `<marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 8 4 L 0 8 Z" fill="var(--${color})" stroke="none"/></marker>`;
+  section.querySelector("svg").innerHTML = `<defs>${marker("mind-arrow","accent")}${marker("mind-done-arrow","green")}
+    <marker id="mind-done-start" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="8" markerHeight="8">
+      <circle cx="6" cy="6" r="5.5" fill="var(--green)" stroke="none"/><path d="M 3 6 L 5 8 L 9 4" stroke="var(--bg)" stroke-width="1.5"/>
+    </marker></defs>${paths.join("")}`;
 }
 
 function sizeMind() {
@@ -2654,8 +2766,23 @@ function mindFrame(content,active) {
     <div class="mind-sheet"><div class="mind-plane">${content}</div></div></div>`;
 }
 
-function mindCardCanvas(content, showBack = false) {
-  return mindFrame('<section class="mind-section"><svg role="group" aria-label="Card connections"></svg>'+content+'</section>',showBack);
+function mindCardCanvas(content, showBack = false, bridgeCompleted = false) {
+  return mindFrame(`<section class="mind-section"${bridgeCompleted ? " data-bridge-completed" : ""}>
+    <svg role="group" aria-label="Card connections"></svg>${content}</section>`,showBack);
+}
+
+function renderMindAreas(cards, query) {
+  const groups = new Map();
+  for (const card of cards) {
+    if (!groups.has(card.area)) groups.set(card.area,[]);
+    groups.get(card.area).push(card);
+  }
+  return areaList().filter(area => groups.has(area)).map(area => {
+    const color = areaColor(area);
+    return `<div class="mind-area${colorClass(color,"line")}" data-mind-area="${escHtml(area)}"${colorStyle(color)}>
+      <div class="mind-area-heading">${areaHeading(area)}</div>
+      ${groups.get(area).map(card => renderCard(card,query,undefined,true)).join("")}</div>`;
+  }).join("");
 }
 
 function cardLayout(sections, groups) {
@@ -2726,12 +2853,12 @@ function renderChecklist(f) {
         <span>Completed, newest first</span>
         <span class="section-count">${checkedSet.size} / ${ITEMS.length} collected</span>
       </div>
-      <div class="checklist">${newest.map(i => renderCard(i, f.query, undefined, mindView)).join("")}</div>`;
+      <div class="checklist">${allCardsView ? renderMindAreas(newest,f.query) : newest.map(i => renderCard(i, f.query, undefined, mindView)).join("")}</div>`;
     return allCardsView ? mindCardCanvas(section) : cardLayout([section], [{key:"",name:"Completed, newest first",cards:newest}]);
   }
   if (allCardsView) return mindCardCanvas(`
-    <div class="section-title"><span>All Cards</span><span class="section-count">${filtered.length} / ${ITEMS.length}</span></div>
-    <div class="checklist">${sortItems(filtered).map(i => renderCard(i, f.query, undefined, true)).join("")}</div>`);
+    <div class="section-title all-cards-title"><span>All Cards</span><span class="section-count">${totalCardProgress()}</span></div>
+    <div class="checklist">${renderMindAreas(sortItems(filtered),f.query)}</div>`,false,hideCompleted && !editMode && f.status !== "checked");
   const byType = ui.group === "type";
   const keyOf = i => byType ? i.type : i.area;
   const groups = Object.create(null);
