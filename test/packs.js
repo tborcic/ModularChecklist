@@ -1346,9 +1346,21 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
     ctx.fetch = async () => ({ ok: false });
     call("togglePacksView()"); await settle();
     assert(app().includes("could not be read"), "a list that cannot be read says so");
+    // opened from a file the folder next to the page is not there: the list comes from the published site
+    ctx.location = { protocol: "file:", hash: "" };
+    ctx.fetch = async url => {
+      if (!url.startsWith("https://")) throw new TypeError("a file cannot read its neighbours");
+      asked.push(url);
+      if (url.endsWith("index.json")) return { ok: true, json: async () => index };
+      return { ok: true, arrayBuffer: async () => bytes(url.split("/").pop()) };
+    };
+    call("togglePacksView()"); call("returnToCards()"); call("togglePacksView()"); await settle();
+    assert(app().includes('href="https://tborcic.github.io/ModularChecklist/packs/conkers-bad-fur-day.zip"'), "from a file the list and its downloads come from the published site");
+    await call("openListedPack")("conkers-bad-fur-day.zip");
+    assert(asked.includes("https://tborcic.github.io/ModularChecklist/packs/conkers-bad-fur-day.zip") && el("game-name").textContent === "Conker's Bad Fur Day", "and Open reads the zip from there");
     delete ctx.location; delete ctx.fetch;
-    call("togglePacksView()"); call("returnToCards()"); call("togglePacksView()");
-    assert(app().includes("Opened from a file") && app().includes("Load From File"), "from a file, the tab points to Load From File");
+    call("togglePacksView()"); await settle();
+    assert(app().includes("could not be read") && app().includes("Load From File"), "with no way to read it, the tab says so and points to Load From File");
     call("returnToCards()");
     use(demo);
   }

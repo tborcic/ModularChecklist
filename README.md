@@ -22,7 +22,7 @@ A pack is a ZIP of JSON files. Open `packs/conkers-bad-fur-day.zip` and export i
 
 ## Ready-made packs
 
-The `packs/` folder holds ready-made packs. On the website the **Packs** tab lists them: **Open** loads one, **Download** keeps the zip. Anywhere else, open a zip with **Pack → Load Checklist**. The tab reads `packs/index.json`; after adding or changing a zip, run `node tools/list_packs.js` to write it again (`node test/check.js` fails when it is out of date).
+The `packs/` folder holds ready-made packs. On the website the **Packs** tab lists them: **Open** loads one, **Download** keeps the zip. Opened from a file, the tab reads the list and the zips from the published site instead (it needs a connection); a zip on your computer opens with **Load From File** or **Pack → Load Checklist**. The tab reads `packs/index.json`; after adding or changing a zip, run `node tools/list_packs.js` to write it again (`node test/check.js` fails when it is out of date).
 
 
 - `conkers-bad-fur-day.zip` is the example, and the one file the example lives in: the website opens it, and `index.html` holds no example. To change it, open it in the page, edit, use **Pack → Export Checklist**, replace this file, and run `node test/check.js --snapshot`.

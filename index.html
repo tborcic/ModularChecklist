@@ -729,7 +729,7 @@
 
 <script id="data">
 // Bump this on each release; it is shown next to the title and saved in exports.
-const APP_VERSION = "0.44.0";
+const APP_VERSION = "0.44.1";
 
 // The checklist the page starts with when none is kept in this browser. It is null: the page starts
 // empty, and on a web host opens the example pack file (packs/conkers-bad-fur-day.zip). The tests
@@ -2300,12 +2300,23 @@ function startNewChecklist() {
   editMode = true;
   replacePack(made.pack, true);
 }
-// The example is a pack file next to the page. A web host can serve it; opened from a file, the
-// browser does not let the page read it, so there it is opened by hand with Load Checklist.
-const EXAMPLE_FILE = "packs/conkers-bad-fur-day.zip";
+// Packs come from the packs folder next to the page. When that is not there (the page opened from a
+// file, or a host without the folder) the page falls back to the project's published site, which
+// lets any page read its files. A copy of the project published elsewhere changes the second address.
+const PACK_SOURCES = ["packs/", "https://tborcic.github.io/ModularChecklist/packs/"];
+let packBase = PACK_SOURCES[0]; // where the list came from: Open and Download use the same place
+async function fetchPackFile(name) {
+  for (const base of PACK_SOURCES) {
+    try {
+      const response = await fetch(base + name);
+      if (response.ok) return { response, base };
+    } catch (e) {}
+  }
+  throw new Error("the file " + name + " was not found");
+}
+const EXAMPLE_FILE = "conkers-bad-fur-day.zip";
 async function fetchExample() {
-  const response = await fetch(EXAMPLE_FILE);
-  if (!response.ok) throw new Error("the example file was not found");
+  const { response } = await fetchPackFile(EXAMPLE_FILE);
   const read = readPack(await readZip(new Uint8Array(await response.arrayBuffer())));
   if (!read.pack) throw new Error(read.errors.slice(0, 3).join("; "));
   return read.pack;
@@ -2332,7 +2343,7 @@ async function backToExample() {
   if (EXAMPLE_PACK) pack = startPack();
   else {
     try { pack = await fetchExample(); }
-    catch (e) { return alert("Couldn't open the example. It is the file " + EXAMPLE_FILE + ": open it with Pack → Load Checklist.\n\n" + e.message); }
+    catch (e) { return alert("Couldn't open the example. It is the file packs/" + EXAMPLE_FILE + ": open it with Pack → Load Checklist.\n\n" + e.message); }
   }
   try { localStorage.removeItem(PACK_KEY); } catch (e) {}
   showExample(pack);
@@ -3717,8 +3728,6 @@ function renderRecipeGrids(view) {
 }
 // ==================== PACKS ====================
 // The packs folder next to the page lists its zips in index.json (tools/list_packs.js writes it).
-const PACK_INDEX = "packs/index.json";
-const canFetch = () => typeof fetch === "function" && typeof location !== "undefined" && /^https?:$/.test(location.protocol);
 // only what the page expects is taken from a list it did not write itself
 function readPackList(data) {
   const list = Array.isArray(data && data.packs) ? data.packs : [];
@@ -3731,13 +3740,12 @@ function readPackList(data) {
     }));
 }
 async function loadPackList() {
-  if (!canFetch()) { packListState = "file"; return; }
   packListState = "loading";
   render();
   try {
-    const response = await fetch(PACK_INDEX);
-    if (!response.ok) throw new Error("no list");
+    const { response, base } = await fetchPackFile("index.json");
     packList = readPackList(await response.json());
+    packBase = base;
     packListState = "";
   } catch (e) { packList = null; packListState = "failed"; }
   if (packsView) render();
@@ -3759,9 +3767,9 @@ function renderPacks() {
   const rows = (packList || []).map(p => `<article class="pack-entry"><div><strong>${escHtml(p.game)}</strong>
       <small>v${escHtml(p.version)}${p.counts.map(c => ` · ${c.n.toLocaleString("en")} ${escHtml(c.label)}`).join("")}${p.size ? ` · ${packSize(p.size)}` : ""}</small></div>
       <div class="pack-actions"><button class="btn-secondary" type="button" data-file="${escHtml(p.file)}" onclick="openListedPack(this.dataset.file)">Open</button>
-        <a class="btn-secondary" href="packs/${escHtml(p.file)}" download>Download</a></div></article>`).join("");
-  const note = { loading: "Reading the packs…", failed: "The list of packs could not be read.",
-    file: "The list is read from the website. Opened from a file, the page cannot read it: open a pack zip from your computer instead." }[packListState] ||
+        <a class="btn-secondary" href="${escHtml(packBase)}${escHtml(p.file)}" download>Download</a></div></article>`).join("");
+  const note = { loading: "Reading the packs…",
+    failed: "The list of packs could not be read. It comes from the website, so it needs a connection. You can still open a pack zip from your computer." }[packListState] ||
     (packList && !packList.length ? "No packs are listed." : "");
   return `<div class="packs"><h2>Packs</h2>
     <p class="ed-hint">Ready-made checklists. Open one to use it here; Download keeps the zip. A pack you open stays in this browser.</p>
@@ -3771,7 +3779,7 @@ function renderPacks() {
 async function openListedPack(file) {
   if (!/^[\w.-]+\.zip$/.test(file)) return;
   try {
-    const response = await fetch("packs/" + file);
+    const response = await fetch(packBase + file);
     if (!response.ok) throw new Error("the file was not found");
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (bytes.length > MAX_ZIP) throw new Error("The zip is larger than 5 MB.");
