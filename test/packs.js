@@ -18,6 +18,69 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   // ---- the example passes its own checks
   const first = read(example());
   assert.deepStrictEqual(plain([first.errors, first.warnings]), [[], []]);
+  const normalCards = app();
+  call("toggleMindView()");
+  assert.match(app(), /class="mind-root"/);
+  assert.match(app(), /class="mind-node"/);
+  const visibleCards = html => Array.from(html.matchAll(/id="item-([^"]+)"/g), m => m[1]);
+  assert.deepStrictEqual(visibleCards(app()), []);
+  call("focusMindGroup(shownSections[0])");
+  assert.match(app(), /Back to overview/);
+  assert.match(app(), /Fit map/);
+  assert.equal(call("mindZoom"), 0, "section opens fitted");
+  assert.match(app(), /class="mind-section"/);
+  assert.match(app(), /<details data-mind-details=/);
+  const graph = call("mindGraph(['pz1','k1','q1'])");
+  assert(graph.edges.some(({from, to, optional}) => from === "k1" && to === "pz1" && !optional));
+  assert(graph.levels.get("k1") < graph.levels.get("pz1"));
+  const visibleId = visibleCards(app())[0];
+  assert(visibleCards(normalCards).includes(visibleId));
+  call("toggleItem")(visibleId);
+  assert(call("checkedSet").has(visibleId));
+  call("undoComplete()");
+  const replaceAddress = ctx.history.replaceState;
+  const baseAddress = "file:///checklist/index.html?example=1";
+  ctx.location = { href: baseAddress + "#boathouse-key", hash: "#boathouse-key" };
+  ctx.history.replaceState = (state, title, url) => { ctx.location.href = url; ctx.location.hash = ""; };
+  call("returnToCards(true)");
+  assert.equal(ctx.location.href, baseAddress);
+  assert.equal(call("mindView"), false);
+  ctx.history.replaceState = replaceAddress;
+  delete ctx.location;
+  assert.doesNotMatch(app(), /class="mind-root"/);
+  call("toggleMapView()");
+  assert.match(app(), /Main route/);
+  assert.match(app(), /Any one of/);
+  assert.match(app(), /Boathouse Key/);
+  assert.equal((app().match(/data-path-card=/g) || []).length, first.pack.cards.length);
+  call("jumpTo('k1')");
+  assert.equal(call("mapView"), false);
+  const graphFixture = plain(first.pack);
+  const graphCard = (id, title, requiresGear) => ({
+    ...graphFixture.cards[0], id, title, requiresGear, gives: []
+  });
+  graphFixture.cards = [graphCard("k1", "<Start>", []), graphCard("k2", "Middle", ["k1"]),
+    graphCard("k3", "End", ["k1", "k2"])];
+  call("setPack")(graphFixture);
+  assert.deepStrictEqual(plain(call("pathMap()[0].nodes.map(n => n.parents.map(p => p.card.id))")), [[], ["k1"], ["k2"]]);
+  assert.match(call("renderMap()"), /&lt;Start&gt;/);
+  call("checkedSet.add('k1')");
+  assert.match(call("renderMap()"), /data-path-card="k1"[^]*?tag ready">Done/);
+  assert.doesNotMatch(call("renderMap()"), /<details/);
+  graphFixture.cards[0].requiresGear = ["k3"];
+  call("setPack")(graphFixture);
+  assert.equal((call("renderMap()").match(/data-path-card=/g) || []).length, 3);
+  graphFixture.cards = [graphCard("k1", "Start", []), graphCard("k2", "West", ["k1"]),
+    graphCard("k3", "East", ["k1"]), graphCard("k4", "Meeting point", ["k2","k3"])];
+  call("setPack")(graphFixture);
+  const fork = call("renderMap()");
+  assert.match(fork, /Either route first/);
+  assert.match(fork, /Routes rejoin at/);
+  assert.equal((fork.match(/data-path-card=/g) || []).length, 4);
+  graphFixture.cards[3].requiresGear = [["k2","k3"]];
+  call("setPack")(graphFixture);
+  assert.doesNotMatch(call("renderMap()"), /Either route first/);
+  call("usePack")(first.pack);
 
   // ---- zip: what is exported loads again unchanged
   const zip = call("packToZip")(first.pack);

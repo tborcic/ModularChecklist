@@ -18,4 +18,19 @@ module.exports = function (pageBlock) {
   assert(!/\[\[/.test(el("app").innerHTML), "no raw markers");
   const names = vm.runInContext("ITEMS.map(i => cardSlug(i.id))", ctx);
   assert.strictEqual(new Set(names).size, names.length, "no two cards share an address");
+  const fork = vm.runInContext(`(() => {
+    const groups = areaList().map(key => ({ key, cards: ITEMS.filter(c => c.area === key) }));
+    const {connections, levels} = mindOverviewGraph(groups);
+    return {
+      parallel: levels.get("Bats Tower") === levels.get("Sloprano"),
+      entry: connections.some(e => e.from === "Windy Again" && e.to === "Sloprano" && e.entry),
+      join: ["Bats Tower", "Sloprano"].every(area =>
+        connections.some(e => e.from === area && e.to === "Uga Buga" && e.entry)),
+      hasArrows: (mindView = true, cardLayout([],groups.map(g => ({ ...g,name:g.key })))).includes('class="edge-line branch-edge"'),
+      cashReason: connections.find(e => e.from === "Windy" && e.to === "Uga Buga")?.reasons
+        .some(e => e.from === "c1" && e.to === "m25" && e.requirements.includes("g_cash_c1"))
+    };
+  })()`, ctx);
+  assert(fork.parallel && fork.entry && fork.join && fork.hasArrows, "the mountain and fish routes open in parallel and meet in Uga Buga");
+  assert(fork.cashReason, "the Windy to Uga Buga connection explains the cash requirement");
 };

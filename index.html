@@ -51,6 +51,8 @@
       font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em;
       display: flex; align-items: center; gap: 0.5rem;
     }
+    .cards-home { background:none; border:0; color:inherit; font:inherit; letter-spacing:inherit; padding:0; text-align:left; cursor:pointer }
+    .cards-home:hover, .cards-home:focus-visible { text-decoration:underline; text-underline-offset:.2em }
 
     h1 span.badge {
       font-size: 0.75rem; background: var(--accent); color: #fff;
@@ -105,6 +107,12 @@
       cursor: pointer; user-select: none; transition: background 0.15s, border-color 0.15s;
     }
     .filter-toggle:hover { background: var(--surface-hover); border-color: var(--green); }
+    .filter-checks { display:grid; grid-template-columns:repeat(3,max-content); gap:.45rem; margin-top:.6rem }
+    @media (max-width:520px) {
+      .filter-checks { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.3rem }
+      .filter-checks .filter-toggle { min-width:0; gap:.3rem; padding:.4rem; font-size:.78rem; line-height:1.2; overflow-wrap:anywhere }
+      .filter-checks input { margin:0 }
+    }
 
     .filter-toggle input[type="checkbox"], .inv-item input[type="checkbox"] {
       appearance: none; width: 18px; height: 18px; min-width: 18px;
@@ -205,6 +213,61 @@
     .region-progress[class*="line-"] > div { background: var(--line); }
     .spoiler { background: #2b2247; border: 1px dashed #6b5aa8; color: #c4b5fd; border-radius: 5px; padding: 0 0.45rem; font-size: 0.8rem; cursor: pointer; }
     .spoiled { background: rgba(250, 204, 21, 0.12); color: #fde68a; border: 0; border-radius: 4px; padding: 0 0.25rem; font: inherit; text-align: inherit; cursor: pointer; }
+    .mind-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.45rem; margin:.6rem 0 }
+    .mind-tools #mind-back { margin-right:auto; border-color:var(--accent) }
+    .mind-tools output { min-width:3.1em; text-align:center; font-variant-numeric:tabular-nums }
+    .mind-viewport { overflow:auto; scrollbar-width:none; height:64vh; border:1px solid var(--border); border-radius:12px; background:var(--bg); position:relative }
+    .mind-viewport::-webkit-scrollbar { display:none }
+    #app:is(:fullscreen,.mind-expanded) {
+      display:flex; flex-direction:column; width:100%; height:100%; max-width:none;
+      box-sizing:border-box; padding:0 .75rem .75rem; background:var(--bg);
+    }
+    #app.mind-expanded { position:fixed; inset:0; z-index:180 }
+    body:has(#app.mind-expanded) { overflow:hidden }
+    #app:is(:fullscreen,.mind-expanded) .mind-viewport { flex:1; min-height:0; height:auto }
+    .mind-sheet { margin:auto; position:relative; overflow:clip }
+    .mind-plane { position:absolute; left:0; top:0; transform-origin:0 0 }
+    .mind-plane .mind-tree { margin:0 }
+    .mind-section { position:relative; overflow-wrap:anywhere }
+    .mind-section .section-title { position:absolute; z-index:1; top:12px; left:18px; width:240px; margin:0; padding:.6rem; border:2px solid var(--line,var(--accent)); border-radius:1rem; background:var(--surface); justify-content:center; text-align:center; flex-wrap:wrap }
+    .mind-section .region-progress { display:none }
+    .mind-section .item { position:absolute; width:312px; box-sizing:border-box; padding:.55rem .65rem }
+    .mind-section .item-meta { margin-top:.3rem; gap:.3rem }
+    .mind-section .item-header { margin-bottom:0 }
+    .mind-viewport.is-panning, .mind-viewport.is-panning * { cursor:grabbing; user-select:none }
+    .mind-viewport :is(button, summary, label, .item-title) { user-select:none }
+    .mind-section summary { cursor:pointer; color:var(--muted); font-size:.8rem }
+    .mind-section .req-block { margin-bottom:.45rem }
+    .mind-section .optional-edge { stroke-dasharray:6 5 }
+    .mind-section svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; stroke:var(--accent); fill:none; stroke-width:2 }
+    .mind-tree { position:relative; isolation:isolate; background:radial-gradient(ellipse at center,var(--surface),transparent 68%) }
+    .mind-tree svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+    .mind-tree .branch-edge { fill:none; stroke:var(--accent); stroke-width:2; stroke-linecap:round }
+    .mind-edge { cursor:pointer; outline:none }
+    .mind-edge .edge-hit { stroke:transparent; stroke-width:10; fill:none; pointer-events:stroke }
+    .mind-edge :not(.edge-hit) { pointer-events:none }
+    .mind-edge:is(:hover,:focus-visible,[aria-pressed="true"]) > .edge-line { stroke:var(--text); stroke-width:3; opacity:1 }
+    .mind-connection { padding:.65rem .85rem; margin:.6rem 0; border:1px solid var(--border); border-radius:8px; background:var(--surface) }
+    .mind-connection ul { margin:.4rem 0 0; padding-inline-start:1.3rem; max-height:9rem; overflow:auto }
+    .mind-connection li + li { margin-top:.3rem }
+    .mind-tree .later-edge { opacity:.48 }
+    .mind-tree .optional-edge { stroke-dasharray:6 5 }
+    .mind-node { position:absolute; width:154px; height:62px; padding:.45rem; line-height:1.2;
+      border:1px solid var(--ink,var(--accent)); border-radius:1rem; background:var(--surface); color:var(--text); font-weight:650 }
+    .mind-root { position:absolute; top:12px; left:18px; margin:0; font-size:1.15rem }
+    .mind-node small { display:block; font-size:.75rem; color:var(--muted); font-weight:400; margin-top:.2rem }
+    .mind-node:hover { background:var(--surface-hover); border-color:var(--text) }
+    .mind-node span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere }
+    .path-box { margin: .55rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: .9rem 1rem; overflow-wrap: anywhere }
+    .path-box:hover { background: var(--surface-hover); border-color: var(--accent) }
+    .path-box[class*="line-"] { border-inline-start: 3px solid var(--line) }
+    .path-routes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:.65rem; align-items:start }
+    .path-routes .card-run { min-width:0 }
+    .path-junction { text-align:center; color:var(--muted); margin:1rem 0 }
+    .path-junction::before { content:""; display:block; height:.8rem; border-inline-start:1px solid var(--border); width:0; margin:.4rem auto }
+    .path-box small { display: block; color: var(--muted); font-weight: normal; margin-top: .2rem }
+    .path-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .35rem }
+    .path-branch { margin-inline-start: calc(var(--depth, 1) * 1rem); padding-inline-start: .65rem; border-inline-start: 2px solid var(--border) }
     .codes-list { display: grid; gap: 0.3rem; }
     .code-row { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; align-items: baseline; justify-content: space-between; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.7rem; font-size: 0.9rem; }
     .code-row.done { opacity: 0.55; }
@@ -396,11 +459,13 @@
 <header>
   <div class="container">
     <div class="top-bar">
-      <h1><span id="game-name"></span> <span class="badge">Checklist</span> <span class="version" id="app-version"></span> <span class="total-count" id="total-count"></span> <span class="version" id="pack-state"></span></h1>
+      <h1><button type="button" class="cards-home" id="game-name" title="Back to Cards" onclick="returnToCards(true)"></button> <span class="badge">Checklist</span> <span class="version" id="app-version"></span> <span class="total-count" id="total-count"></span> <span class="version" id="pack-state"></span></h1>
     </div>
 
     <div class="controls main-controls">
       <input type="search" id="search" placeholder="Search item, location, step, or required item..." oninput="render()" />
+      <button class="btn-secondary" id="mind-view" aria-pressed="false" onclick="toggleMindView()">Mind Map</button>
+      <button class="btn-secondary" id="map-view" onclick="toggleMapView()">Path Map</button>
       <button class="btn-secondary" id="codes-view" title="One short list of every code and combination" onclick="toggleCodesView()">Codes List</button>
       <button class="btn-secondary" title="Show or hide the keys and items you have" onclick="toggleInventoryPanel()">Items</button>
       <button class="btn-secondary" id="filters-btn" aria-expanded="false" onclick="toggleFilters()">Filters</button>
@@ -426,6 +491,8 @@
       </details>
       <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importProgress(this)" />
       <input type="file" id="pack-file" accept=".zip,application/zip" style="display:none" onchange="loadChecklist(this)" />
+    </div>
+    <div class="filter-checks" role="group" aria-label="Checklist filters">
       <label class="filter-toggle" title="Show only cards whose requirements are ticked (search looks at every card)">
         <input type="checkbox" id="owned-only-filter" onchange="onOwnedOnlyChange()" />
         <span>Items I Have On Me</span>
@@ -518,13 +585,13 @@
 
 <script id="data">
 // Bump this on each release; it is shown next to the title and saved in exports.
-const APP_VERSION = "0.16.4";
+const APP_VERSION = "0.27.10";
 
 // The built-in example, shaped like a pack zip: one entry per JSON file.
 // Written in our own words from the guide named in "credits". [[?text]] is a spoiler, [[id|text]] links to a card.
 // requiresGear: gear ids or card ids, every entry needed; a list inside it means any one of them.
 const EXAMPLE_PACK = {
-  "config": {"format": 1, "game": "Conker's Bad Fur Day", "version": "1.9.0", "saveId": "conker-bfd-checklist", "storagePrefix": "conker_bfd_", "exportName": "conker-bfd", "coloredLines": true},
+  "config": {"format": 1, "game": "Conker's Bad Fur Day", "version": "1.10.4", "saveId": "conker-bfd-checklist", "storagePrefix": "conker_bfd_", "exportName": "conker-bfd", "coloredLines": true},
   "categories": [
     {"key": "mission", "prefix": "m", "tag": "Story", "title": "Story Steps", "color": "blue"},
     {"key": "boss", "prefix": "bs", "tag": "Boss", "title": "Boss Fights", "color": "red"},
@@ -613,8 +680,8 @@ const EXAMPLE_PACK = {
     {"id": "bs4", "type": "boss", "area": "Sloprano", "title": "Boss — inside Poo Mountain", "requiresGear": ["m23"], "req": "All the corn is delivered.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Opponent: [[?the Great Mighty Poo]].", "steps": ["After the first verse go to the nearest context pad. When the singing restarts, press B and throw paper into the open mouth.", "On another pad, hit twice.", "On the last pad, hit three times."]},
     {"id": "m24", "type": "mission", "area": "Sloprano", "title": "U-Bend Blues", "requiresGear": ["bs4"], "req": "After the Poo Mountain fight.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Flush, then swim past the blades.", "steps": ["Take the left fork, grab the cash and pull the cord above. ([[c12|Cash card]].)", "Hop down the platforms in the central pit to the exit.", "Swim past the blades: let go of B just before one and start again as it passes. Surface.", "Take the tunnel at the water's edge, climb the rope, hop across to the ladder and go up."]},
     {"id": "c12", "type": "cash", "area": "Sloprano", "title": "Cash — left fork in the mountain", "requiresGear": ["bs4"], "req": "Reached during [[m24|U-Bend Blues]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the weasels' toll and the mountain ride.", "steps": ["Take the left fork and grab it before you pull the cord."], "gives": ["g_cash_c12"]},
-    {"id": "m25", "type": "mission", "area": "Sloprano", "title": "The Bluff", "requiresGear": ["m24", "m22", "g_cash_c1", "g_cash_c2", "g_cash_c3", "g_cash_c4", "g_cash_c5", "g_cash_c6", "g_cash_c7", "g_cash_c8", "g_cash_c9", "g_cash_c10", "g_cash_c11", "g_cash_c12"], "req": "$1000 for the weasels' toll, after both the fish and Poo Mountain. You get the money back later.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Cross the lava and open the way to the Stone Age.", "steps": ["Pay the weasels and cross the bridge.", "Go round the back of the stone structure and through the doorway, then do it again one level up.", "Take the cash and climb onto the stone head, using its jaw as a step. ([[c13|Cash card]].)", "Press B at the lightbulb three times."]},
-    {"id": "c13", "type": "cash", "area": "Sloprano", "title": "Cash — top of the stone head", "requiresGear": ["m24", "m22", "g_cash_c1", "g_cash_c2", "g_cash_c3", "g_cash_c4", "g_cash_c5", "g_cash_c6", "g_cash_c7", "g_cash_c8", "g_cash_c9", "g_cash_c10", "g_cash_c11", "g_cash_c12"], "req": "Reached during [[m25|The Bluff]], after the toll is paid.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the mountain ride.", "steps": ["Two doorways up the stone structure, take it from the top level."], "gives": ["g_cash_c13"]},
+    {"id": "m25", "mapNote": "$1,000 toll", "type": "mission", "area": "Uga Buga", "title": "The Bluff", "requiresGear": ["m24", "m22", "g_cash_c1", "g_cash_c2", "g_cash_c3", "g_cash_c4", "g_cash_c5", "g_cash_c6", "g_cash_c7", "g_cash_c8", "g_cash_c9", "g_cash_c10", "g_cash_c11", "g_cash_c12"], "req": "$1000 for the weasels' toll, after both the fish and Poo Mountain. You get the money back later.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Cross the lava and open the way to the Stone Age.", "steps": ["Pay the weasels and cross the bridge.", "Go round the back of the stone structure and through the doorway, then do it again one level up.", "Take the cash and climb onto the stone head, using its jaw as a step. ([[c13|Cash card]].)", "Press B at the lightbulb three times."]},
+    {"id": "c13", "mapNote": "After paying the toll at The Bluff.", "type": "cash", "area": "Uga Buga", "title": "Cash — top of the stone head", "requiresGear": ["m25"], "req": "Reached during [[m25|The Bluff]], after the toll is paid.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the mountain ride.", "steps": ["Two doorways up the stone structure, take it from the top level."], "gives": ["g_cash_c13"]},
     {"id": "m26", "type": "mission", "area": "Uga Buga", "title": "Drunken Gits", "requiresGear": ["m25"], "req": "After The Bluff.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Roll a passed-out rock man into the tunnel.", "steps": ["Get back on the statue, pound it once more and jump down.", "Push the passed-out rock man by the bar entrance past the others and through the hole at the base of the stone.", "Keep pushing down the tunnel, then follow and go through the door right of the big dinosaur head."]},
     {"id": "m27", "type": "mission", "area": "Uga Buga", "title": "Sacrifice", "requiresGear": ["m26"], "req": "After Drunken Gits.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Hatch a dinosaur and take it to the altar.", "steps": ["Use the monk's tablet to get tossed up, and sit on the egg.", "Lead the dinosaur out by the path you came in on, going right.", "By the four cavemen, use the context pad and shoot the left button, with the up arrow.", "Lead the dinosaur onto the raised footprints platform and leave it.", "Jump back to the B pad and shoot the right button."]},
     {"id": "m28", "type": "mission", "area": "Uga Buga", "title": "Phlegm", "requiresGear": ["m27"], "req": "After Sacrifice.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Clear the great head's nose and walk down its throat.", "steps": ["Ride the tablet to the top of the head. The [[c14|cash]] is at the back.", "At the snout, drop into each nostril while it is not smoking and press B.", "Walk down the throat past the uvula. At the fork, right is easier.", "Take the dead caveman's headdress on the platform above the egg room, then return to the cavemen."], "gives": ["g_headdress"]},
@@ -630,7 +697,7 @@ const EXAMPLE_PACK = {
     {"id": "c17", "type": "cash", "area": "Uga Buga", "title": "Cash — ledge after the arena", "requiresGear": ["bs5"], "req": "The arena fight is won.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Needed for the mountain ride.", "steps": ["Follow the lava cave out to the ledge."], "gives": ["g_cash_c17"]},
     {"id": "m34", "type": "mission", "area": "Windy Yet Again", "title": "Wasps' Revenge", "requiresGear": ["bs5"], "req": "After Uga Buga.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "The hive is gone again. Reward: $400.", "steps": ["Talk to the Queen Bee.", "Enter the nest by the central hole, go to the middle platform and hop into the hive.", "Use the turret gun on four waves, watching the radar. The fourth is the biggest.", "Get the hive out of the nest and back to her, then cross the bridge. ([[c18|Cash card]].)"]},
     {"id": "c18", "type": "cash", "area": "Windy Yet Again", "title": "Cash — the Queen Bee's reward", "requiresGear": ["m34"], "req": "Paid at the end of [[m34|Wasps' Revenge]].", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "$400. Needed for the mountain ride.", "steps": ["Take the $400 for bringing the hive back."], "gives": ["g_cash_c18"]},
-    {"id": "m35", "type": "mission", "area": "Windy Yet Again", "title": "Mr Barrel — mountain", "requiresGear": ["m34", "g_cash_c1", "g_cash_c2", "g_cash_c3", "g_cash_c4", "g_cash_c5", "g_cash_c6", "g_cash_c7", "g_cash_c9", "g_cash_c10", "g_cash_c11", "g_cash_c8", "g_cash_c12", "g_cash_c13", "g_cash_c14", "g_cash_c15", "g_cash_c16", "g_cash_c17", "g_cash_c18"], "req": "All the cash up to here. Ticking this card ticks any you have not marked.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Pay for a ride down the mountain.", "steps": ["Climb the mountain, watching for the worm.", "Pay Mr Barrel and ride down, staying close to the wall.", "When you wake at night, swim through the new passage."]},
+    {"id": "m35", "mapNote": "Collect all cash available before the mountain ride.", "type": "mission", "area": "Windy Yet Again", "title": "Mr Barrel — mountain", "requiresGear": ["m34", "g_cash_c13", "g_cash_c14", "g_cash_c15", "g_cash_c16", "g_cash_c17", "g_cash_c18"], "req": "All the cash up to here. Ticking this card ticks any you have not marked.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Pay for a ride down the mountain.", "steps": ["Climb the mountain, watching for the worm.", "Pay Mr Barrel and ride down, staying close to the wall.", "When you wake at night, swim through the new passage."]},
     {"id": "m36", "type": "mission", "area": "Spooky", "title": "Mr Death", "requiresGear": ["m35"], "req": "After the mountain ride.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Get the shotgun and cross the graveyard.", "steps": ["Take the left path at the fork to the underground lake.", "Follow the current to the top of the waterfall and jump up to the lever.", "Swim back to the lake, go to the docks and take Gregg's shotgun.", "Go up the wooden ramp through the opened door. Shoot zombies in the head from the gravestones until Gregg opens the next gate.", "Jump over the worm skeletons up the narrow path into the mansion."], "gives": ["g_shotgun"]},
     {"id": "m37", "type": "mission", "area": "Spooky", "title": "Bat Duty", "requiresGear": ["g_shotgun"], "req": "After Mr Death.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Feed your host as a bat.", "steps": ["Go in and eat with the host.", "As a bat, wait over a villager for the sonar waves and press Z.", "Pick up the stunned villager and drop them into the grinder.", "Repeat until the rope snaps, then go to the foyer."]},
     {"id": "m38", "type": "mission", "area": "Spooky", "title": "Zombies", "requiresGear": ["m37"], "req": "The shotgun.", "guide": "https://gamefaqs.gamespot.com/n64/196973-conkers-bad-fur-day/faqs/10865", "desc": "Find the three keys of the mansion door.", "steps": ["Left of the stairs to the library. Use the context pad on the middle bookshelf and shoot three bats with the crossbow.", "Through the torture chamber, use the next pad on the other bats, cross the beams for key 1 and put it in the foyer door.", "Right of the stairs, go through the dining room to the garden, kill every zombie and take key 2.", "Upstairs and right, in the grinding room glide to the ladder, climb and hover to the lever.", "Downstairs, take the secret passage to key 3 and put it in the door."]},
@@ -752,6 +819,7 @@ function readPack(raw, name) {
     // a list of items; an older pack has just one, as text
     const gives = [...new Set(list([].concat(it.gives || []), where + ": gives").map(g => str(g, where + ": gives")).filter(Boolean))];
     if (gives.length) out.gives = gives;
+    some(out, "mapNote", str(it.mapNote, where + ": path map note"));
     some(out, "missable", str(it.missable, where + ": missable"));
     if (!out.steps.length) errors.push(where + ": no steps");
     if (out.guide && !/^https?:\/\//i.test(out.guide)) errors.push(where + ": the guide link must start with http:// or https://");
@@ -853,6 +921,7 @@ function checkLinks(pack, errors, warnings, name = id => id) {
   for (const it of cards) {
     if (!types.has(it.type)) errors.push(name(it.id) + ": unknown category " + name(it.type));
     else if (!new RegExp("^" + prefixOf[it.type] + "\\d+$").test(it.id)) errors.push(name(it.id) + ": id does not match its category");
+    if (spoilerIn(it.mapNote || "")) errors.push(name(it.id) + ": path map notes must be spoiler-free plain text");
     if (spoilerIn(it.title + it.area + (it.missable || ""))) errors.push(name(it.id) + ": spoiler or link in title, area or missable");
     for (const g of it.requiresGear.flat()) if (!gearIds.has(g) && !ids.has(g)) errors.push(name(it.id) + ": unknown requirement " + name(g));
     if (it.requiresGear.flat().includes(it.id)) errors.push(name(it.id) + ": requires itself");
@@ -1301,7 +1370,7 @@ const notesOpen = new Set();
 const revealed = new Set(); // spoilers clicked this visit
 let forceShowId = null;
 let jumpFilterSig = null;
-let codesView = false;
+let codesView = false, mapView = false, mindView = false;
 
 // Rebuild state from known-good values only. Used on load and on import,
 // so a hand-edited save file cannot inject anything into the page.
@@ -1553,13 +1622,231 @@ function onSpoilersChange() {
 }
 function onOwnedOnlyChange() { ui.ownedOnly = document.getElementById("owned-only-filter").checked; forceShowId = null; save(); render(); }
 function onHideCompletedChange() { hideCompleted = document.getElementById("hide-completed-filter").checked; forceShowId = null; save(); render(); }
+function returnToCards(closeEditor = false) {
+  if (closeEditor && typeof draft !== "undefined" && draft) {
+    if (!ed.mayLeave()) return;
+    ed.discard();
+  }
+  mindView = mapView = codesView = false;
+  mindFocus = forceShowId = targetId = jumpFilterSig = null;
+  mindZoom = 0;
+  codesPanel = false;
+  if (typeof location !== "undefined" && location.hash) {
+    history.replaceState(null, "", location.href.split("#")[0]);
+  }
+  render();
+  window.scrollTo(0,0);
+}
+function toggleMindView() {
+  if (mindView) return returnToCards(true);
+  if (typeof draft !== "undefined" && draft) {
+    if (!ed.mayLeave()) return;
+    ed.discard();
+  }
+  mindView = true;
+  mapView = codesView = false;
+  render();
+  scrollBelowHeader(document.getElementById("app"));
+}
+function toggleMapView() {
+  if (mapView) return returnToCards();
+  if (editMode) {
+    ed.toggle();
+    if (editMode) return;
+  }
+  mindView = false;
+  mapView = true;
+  codesView = false;
+  forceShowId = null;
+  render();
+  scrollBelowHeader(document.getElementById("app"));
+}
+
+// Visit prerequisites first. Skip a back edge if an alternative points into a cycle.
+function pathMap() {
+  const nodes = ITEMS.map((card, index) => ({ card, index, parents: [], children: [], depth: 1, ancestors: 0n }));
+  for (const n of nodes) {
+    n.required = new Set(n.card.requiresGear.filter(r => !Array.isArray(r)).map(reqSource));
+    n.sources = [...new Set(n.card.requiresGear.flat().map(reqSource).filter(Boolean))]
+      .map(id => nodes[ORDER[id]]).sort((a,b) => a.index-b.index);
+  }
+  const sorted = [];
+  for (const root of nodes) {
+    if (root.visited) continue;
+    const stack = [root];
+    root.visited = true;
+    while (stack.length) {
+      const n = stack[stack.length-1];
+      const source = n.sources[n.cursor || 0];
+      if (source) {
+        if (!source.visited) {
+          source.visited = true;
+          stack.push(source);
+          continue;
+        }
+        n.cursor = (n.cursor || 0) + 1;
+        if (source.finished) n.parents.push(source);
+        continue;
+      }
+      n.finished = true;
+      sorted.push(stack.pop());
+    }
+  }
+  let end;
+  for (const n of sorted) {
+    let implied = 0n;
+    for (const p of n.parents) if (n.required.has(p.card.id)) implied |= p.ancestors;
+    n.parents = n.parents.filter(p => !(implied & (1n << BigInt(p.index))) || !n.required.has(p.card.id));
+    n.ancestors = implied;
+    for (const p of n.parents) {
+      p.children.push(n);
+      if (n.required.has(p.card.id)) n.ancestors |= 1n << BigInt(p.index);
+      if (p.depth + 1 > n.depth) { n.depth = p.depth + 1; n.previous = p; }
+    }
+    if (!end || n.depth > end.depth || (n.depth === end.depth && n.index < end.index)) end = n;
+  }
+  const spine = [];
+  for (let n = end; n; n = n.previous) { n.main = true; spine.push(n); }
+  spine.reverse();
+  const boxes = [];
+  function addToBox(n, previous, list) {
+    if (!previous || previous.card.area !== n.card.area || previous.children.length !== 1 ||
+        n.parents.length !== 1 || n.parents[0] !== previous) list.push({ nodes: [], detours: [], branches: [] });
+    n.box = list[list.length-1];
+    n.box.nodes.push(n);
+  }
+  spine.forEach((n,i) => { addToBox(n,spine[i-1],boxes); });
+  // Hang each branch from its direct predecessor. Other parents of a join
+  // remain visible on its card, while the card itself appears only once.
+  for (const n of sorted.filter(n => !n.main)) {
+    const parent = n.previous;
+    if (!parent) {
+      addToBox(n, null, boxes);
+      continue;
+    }
+    const host = parent.box;
+    if (parent.main && n.parents.length === 1 && n.children.every(c => c.main)) {
+      host.detours.push(n);
+      continue;
+    }
+    if (!parent.main && host.nodes.at(-1) === parent && parent.children.length === 1 &&
+        n.parents.length === 1 && parent.card.area === n.card.area) {
+      host.nodes.push(n);
+      n.box = host;
+    } else {
+      addToBox(n, null, host.branches);
+      n.box.from = parent;
+    }
+  }
+  markParallelRoutes(spine, sorted);
+  return boxes;
+}
+
+// Use mandatory ancestors only. At a join, keep the fork with the two
+// longest independent arms so a single pickup doesn't overshadow a route.
+function markParallelRoutes(spine, sorted) {
+  const hasAncestor = (node, parent) => Boolean(node.ancestors & (1n << BigInt(parent.index)));
+  const candidates = new Map();
+  for (const start of spine) {
+    const roots = start.children.filter(n => n.required.has(start.card.id));
+    if (roots.length < 2) continue;
+    for (const join of spine) {
+      if (join.parents.length < 2 || !hasAncestor(join,start)) continue;
+      const arms = roots.filter(root => hasAncestor(join,root));
+      if (arms.length < 2) continue;
+      const lanes = arms.map(() => []);
+      let independent = true;
+      for (const n of sorted) {
+        if (!hasAncestor(join,n) || !hasAncestor(n,start)) continue;
+        const matches = arms.map((root,i) => n === root || hasAncestor(n,root) ? i : -1).filter(i => i >= 0);
+        if (matches.length !== 1) { independent = false; break; }
+        lanes[matches[0]].push(n);
+      }
+      if (!independent || !lanes.some(lane => lane.some(n => n.main))) continue;
+      const score = lanes.map(l => l.length).sort((a,b) => b-a)[1];
+      if (!candidates.has(join) || candidates.get(join).score < score) candidates.set(join,{start,join,lanes,score});
+      break;
+    }
+  }
+  for (const {start,join,lanes} of candidates.values()) {
+    if (start.inLane || start.fork || lanes.some(l => l.some(n => n.inLane || n.fork || n.joined))) continue;
+    start.fork = {lanes,join};
+    join.joined = true;
+    for (const lane of lanes) for (const n of lane) n.inLane = true;
+  }
+}
+
+function renderMap() {
+  const boxes = pathMap();
+  function link(n) {
+    return itemLink(n.card.id);
+  }
+  function entry(n) {
+    const card = n.card, type = TYPES[card.type];
+    const notes = card.requiresGear.flatMap(r => Array.isArray(r) ? ["Any one of: " + reqLabel(r)] :
+      !reqSource(r) ? ["Needs " + gearName(r)] : []);
+    if (card.mapNote) notes.push(card.mapNote);
+    const status = isDone(card) ? "Done" : missingCount(card) ? "Locked" : "Open now";
+    return `<article data-path-card="${card.id}" class="path-box${areaLine(card.area)}"${areaLineStyle(card.area)}>
+      <strong>${link(n)}</strong><div class="path-meta">${areaHeading(card.area)}
+      <span class="tag${colorClass(type.color)}"${colorStyle(type.color)}>${escHtml(type.tag)}</span>
+      <span class="tag ${status === "Locked" ? "missing" : "ready"}">${status}</span></div>
+      ${notes.map(t => "<small>"+escHtml(t)+"</small>").join("")}</article>`;
+  }
+  function box(b) {
+    return '<div class="card-run">'+b.nodes.map(entry).join("")+
+      (b.detours.length ? '<aside class="path-branch"><small>Side paths</small>'+b.detours.map(entry).join("")+'</aside>' : '')+'</div>';
+  }
+  if (!boxes.length) return '<h2>Path Map</h2><p>Add cards to see their paths here.</p>';
+  const rows = ['<h2>Path Map</h2><h3>Main route</h3>'];
+  const pending = boxes.slice().reverse().map(b => ({ b, depth: 0 }));
+  let otherStarts = false;
+  while (pending.length) {
+    const task = pending.pop();
+    const depth = task.depth;
+    const original = task.b;
+    for (let i = original.branches.length-1; i >= 0; i--) pending.push({ b: original.branches[i], depth: depth+1 });
+    const nodes = original.nodes.filter(n => !n.inLane);
+    const detours = original.detours.filter(n => !n.inLane);
+    if (!nodes.length && !detours.length) continue;
+    const b = { ...original, nodes: nodes.length ? nodes : detours, detours: nodes.length ? detours : [] };
+    const join = b.nodes[0];
+    if (join.joined) {
+      rows.push(`<div class="path-junction">Routes rejoin at ${link(join)}</div>`);
+    }
+    if (!depth && !b.nodes[0].main && !otherStarts) {
+      rows.push('<h3>Other starting points</h3>');
+      otherStarts = true;
+    }
+    if (b.from) {
+      rows.push(`<div class="path-branch" style="--depth:${Math.min(depth,3)}"><small>From ${escHtml(b.from.card.title)}</small>${box(b)}</div>`);
+    } else rows.push(box(b));
+    const split = b.nodes.find(n => n.fork);
+    if (split) {
+      const routes = split.fork.lanes.filter(l => l.length > 1);
+      const pickups = split.fork.lanes.filter(l => l.length === 1);
+      const peers = routes.length >= 2 ? routes : split.fork.lanes;
+      const gear = (CARD_TO_GEAR[split.card.id] || []).map(gearName).map(escHtml).join(", ");
+      rows.push(`<p class="path-junction">${gear || escHtml(split.card.title)} · ${peers.length === 2 ? "Either route first" : "In any order"}</p>`);
+      rows.push('<div class="path-routes">'+peers.map(l => box({nodes:l,detours:[]})).join("")+'</div>');
+      if (peers === routes && pickups.length) {
+        rows.push(`<h3>Also needed for ${escHtml(split.fork.join.card.title)}</h3>`+pickups.map(l => entry(l[0])).join(""));
+      }
+    }
+  }
+  return rows.join("");
+
+}
+
 function toggleCodesView() {
-  codesView = !codesView;
+  if (codesView) return returnToCards();
+  mindView = false;
+  mapView = false;
+  codesView = true;
   forceShowId = null;
   codesPanel = false; // the items panel would push the list far down
   render();
-  // from the floating button you are deep in the page, so go to the top of the list both ways
-  if (codesView || window.scrollY > 300) scrollBelowHeader(document.getElementById("app"));
+  scrollBelowHeader(document.getElementById("app"));
 }
 function onGroupChange() { ui.group = document.getElementById("group-mode").value; save(); render(); }
 function onSortChange() { ui.sort = document.getElementById("sort-mode").value; save(); render(); }
@@ -1592,8 +1879,13 @@ function openFromAddress() {
 function jumpTo(id) {
   if (!ITEM_BY_ID[id]) return;
   // Remember where we were so the browser Back button returns here
-  try { history.replaceState({ y: window.scrollY, force: forceShowId, sig: jumpFilterSig, codes: codesView }, ""); } catch (e) {}
+  try { history.replaceState({ y: window.scrollY, force: forceShowId, sig: jumpFilterSig, codes: codesView, map: mapView, mind: mindView, group: mindFocus, zoom: mindZoom, pan: mindPan() }, ""); } catch (e) {}
+  mapView = false;
   codesView = false; // a card can only be shown among cards
+  if (mindView) {
+    mindFocus = readFilters().status === "history" ? "" : ui.group === "type" ? ITEM_BY_ID[id].type : ITEM_BY_ID[id].area;
+    mindZoom = Math.max(1,mindZoom);
+  }
   forceShowId = id;
   targetId = null;
   jumpFilterSig = JSON.stringify(readFilters());
@@ -1610,8 +1902,13 @@ window.addEventListener("popstate", e => {
   if (!st || st.y === undefined) return;
   forceShowId = st.force || null;
   jumpFilterSig = st.sig || null;
+  mindView = st.mind === true;
+  mindFocus = st.group ?? null;
+  mindZoom = st.zoom || 0;
+  mapView = st.map === true;
   codesView = st.codes === true;
   render();
+  restoreMindPan(st.pan);
   window.scrollTo(0, st.y);
 });
 
@@ -1674,7 +1971,10 @@ function usePack(pack, sameGame = false) {
     for (const id of ["type-filter", "area-filter", "status-filter"]) document.getElementById(id).value = "all";
     revealed.clear(); notesOpen.clear(); closedInSearch.clear(); openGroups.clear(); openUnlocks.clear();
     forceShowId = targetId = null;
-    codesView = false;
+    mindFocus = null;
+    mindDetails.clear();
+    mindZoom = 0;
+    codesView = mapView = mindView = false;
   }
   buildFilterOptions();
   render();
@@ -1869,7 +2169,7 @@ function unlockRow(id, list) {
   return `<div class="req-row"><span class="req-label">Unlocks</span>${button}${shown.map(itemLink).join("")}</div>`;
 }
 
-function renderCard(item, query, heading) {
+function renderCard(item, query, heading, inMindMap = false) {
   // heading: what the section above already says ("area" or "type")
   const done = isDone(item);
   const open = query ? !closedInSearch.has(item.id) : openStepsSet.has(item.id);
@@ -1923,6 +2223,8 @@ function renderCard(item, query, heading) {
           ${item.missable ? `<span class="tag missing">⚠ Missable</span>` : ""}
           ${hasNote ? `<span class="tag note">📝 Note</span>` : ""}
         </div>
+        ${inMindMap ? `<details data-mind-details="${item.id}" ${mindDetails.has(item.id) ? "open" : ""}
+          ontoggle="toggleMindDetails(this)"><summary>Details</summary>` : ""}
         <div class="item-desc">${desc}</div>
         <div class="req-block">
           ${item.missable ? `<div class="req-row"><span class="req-label">Missable</span><span class="cond-text">${escHtml(item.missable)}</span></div>` : ""}
@@ -1931,6 +2233,7 @@ function renderCard(item, query, heading) {
           ${howTo ? `<div class="req-row how-row"><span class="req-label">How to get</span><div class="how-list">${howTo}</div></div>` : ""}
           ${unlocks.length ? unlockRow(item.id, unlocks) : ""}
         </div>
+        ${inMindMap ? "</details>" : ""}
         <div class="item-meta">
           ${item.guide ? `<a href="${escHtml(item.guide)}" target="_blank" rel="noopener noreferrer">Guide Link ↗</a>` : ""}
           ${editMode ? `<button type="button" class="toggle-steps-btn" onclick="ed.open('card', '${item.id}')">Edit</button><button type="button" class="toggle-steps-btn" onclick="ed.deleteCard('${item.id}')">Delete</button>` : ""}
@@ -1973,6 +2276,7 @@ function sectionId(name) { return "section-" + name.replace(/[^a-z0-9]+/gi, "-")
 // Ticking can add cards above (they become available), so go to the card's heading.
 // If that section has nothing left to show, go to the one that followed it.
 function showSection(cardId, before) {
+  if (mindView) return;
   const item = ITEM_BY_ID[cardId];
   const own = ui.group === "type" ? item.type : item.area;
   const at = before.indexOf(own);
@@ -2009,6 +2313,339 @@ function renderCodes(f) {
   }).join("");
 }
 
+let mindFocus = null, mindZoom = 0; // zero keeps the entire diagram fitted to its viewport
+function focusMindGroup(key, node) {
+  const change = () => {
+    mindFocus = key;
+    mindZoom = 0;
+    render();
+    const viewport = document.getElementById("mind-viewport");
+    if (viewport) { viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth)/2; viewport.scrollTop = 0; }
+    document.getElementById(key === null ? "mind-overview" : "mind-back")?.focus?.({preventScroll:true});
+  };
+  const plane = node?.closest(".mind-tree");
+  if (!plane || !plane.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+  const bounds = plane.getBoundingClientRect(), selected = node.getBoundingClientRect();
+  const origin = (selected.left + selected.width/2 - bounds.left) + "px " +
+    (selected.top + selected.height/2 - bounds.top) + "px";
+  const zoom = plane.animate([{transform:"scale(1)",transformOrigin:origin},
+    {transform:"scale(1.45)",transformOrigin:origin,opacity:.2}], {duration:185,easing:"ease-in",fill:"forwards"});
+  plane.inert = true;
+  zoom.onfinish = () => { if (plane.isConnected) change(); };
+}
+
+const mindDetails = new Set();
+function toggleMindDetails(details) {
+  if (!details.isConnected || details.open === mindDetails.has(details.dataset.mindDetails)) return;
+  if (details.open) mindDetails.add(details.dataset.mindDetails);
+  else mindDetails.delete(details.dataset.mindDetails);
+  sizeMind();
+}
+
+// Only draw links between visible cards. An item requirement resolves to
+// the card that gives it, and alternative requirements use dashed arrows.
+function mindGraph(ids) {
+  const edges = [];
+  const visible = new Set(ids);
+  for (const to of ids) {
+    const sources = new Map();
+    for (const requirement of ITEM_BY_ID[to].requiresGear) {
+      const optional = Array.isArray(requirement);
+      for (const id of optional ? requirement : [requirement]) {
+        const from = reqSource(id);
+        if (from && from !== to && visible.has(from)) {
+          const source = sources.get(from) || {from,to,optional:true,requirements:[]};
+          source.optional &&= optional;
+          if (!source.requirements.includes(requirement)) source.requirements.push(requirement);
+          sources.set(from,source);
+        }
+      }
+    }
+    edges.push(...sources.values());
+  }
+  return {edges, levels: mindLevels(ids,edges)};
+}
+
+function mindLevels(ids, edges) {
+  const levels = new Map(ids.map(id => [id, 0]));
+  const outgoing = new Map(ids.map(id => [id, []]));
+  const pending = new Map(ids.map(id => [id, 0]));
+  for (const {from,to} of edges) {
+    outgoing.get(from).push(to);
+    pending.set(to,pending.get(to)+1);
+  }
+  const queue = ids.filter(id => !pending.get(id));
+  // Groups can link back to each other even when individual cards are acyclic.
+  // Place the next unplaced group in pack order if no more roots are ready.
+  const placed = new Set();
+  for (let i=0; placed.size<ids.length; i++) {
+    if (i===queue.length) queue.push(ids.find(id => !placed.has(id)));
+    const from = queue[i];
+    if (placed.has(from)) continue;
+    placed.add(from);
+    for (const to of outgoing.get(from)) {
+      if (placed.has(to)) continue;
+      levels.set(to,Math.max(levels.get(to),levels.get(from)+1));
+      pending.set(to,pending.get(to)-1);
+      if (!pending.get(to)) queue.push(to);
+    }
+  }
+  return levels;
+}
+
+function mindOverviewGraph(groups) {
+  const ids = [], groupOf = new Map();
+  for (const group of groups) {
+    for (const card of group.allCards || group.cards) {
+      ids.push(card.id);
+      groupOf.set(card.id,group.key);
+    }
+  }
+  const {edges} = mindGraph(ids);
+  const hasLocalParent = new Set(edges.filter(e => !e.optional && groupOf.get(e.from) === groupOf.get(e.to)).map(e => e.to));
+  const links = new Map(groups.map(g => [g.key,new Map()]));
+  for (const edge of edges) {
+    const from = groupOf.get(edge.from), to = groupOf.get(edge.to);
+    if (from === to) continue;
+    const pair = links.get(from), prior = pair.get(to);
+    pair.set(to,{
+      from, to,
+      optional: edge.optional && prior?.optional !== false,
+      entry: !hasLocalParent.has(edge.to) || prior?.entry === true,
+      reasons: prior ? [...prior.reasons,edge] : [edge]
+    });
+  }
+  const connections = [...links.values()].flatMap(pair => [...pair.values()]);
+  return {connections, levels:mindLevels(groups.map(g => g.key),connections.filter(e => e.entry))};
+}
+
+let mindConnections = [];
+function mindArrow(index, label, shape, style, marker, selected = false) {
+  return `<g class="mind-edge" role="button" tabindex="0" aria-label="${escHtml(label)}"
+    aria-pressed="${selected}" data-edge="${index}" onclick="showMindConnection(this)"
+    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showMindConnection(this)}">
+    <path class="edge-line ${style}" marker-end="url(#${marker})" d="${shape}"/>
+    <path class="edge-hit" d="${shape}"/>
+  </g>`;
+}
+
+function showMindConnection(arrow) {
+  const panel = document.getElementById("mind-connection");
+  const connection = mindConnections[Number(arrow.dataset.edge)];
+  if (!connection) return;
+  const previous = panel.parentElement.querySelector('.mind-edge[aria-pressed="true"]');
+  if (previous) previous.setAttribute("aria-pressed","false");
+  if (previous === arrow) {
+    panel.hidden = true;
+    return;
+  }
+  arrow.setAttribute("aria-pressed","true");
+  const rows = connection.reasons.flatMap(edge => edge.requirements.map(req => {
+    const text = escHtml(reqLabel(req));
+    const needed = req === edge.from ? itemLink(edge.from) : `${text} · from ${itemLink(edge.from)}`;
+    const condition = Array.isArray(req) ? " needs one of these: " : " needs ";
+    return `<li>${itemLink(edge.to)}${condition}${needed}</li>`;
+  }));
+  panel.innerHTML = `<strong>${escHtml(connection.label)}</strong><ul>${rows.join("")}</ul>`;
+  panel.hidden = false;
+}
+
+function layoutMindSection(section) {
+  const cards = [...section.querySelectorAll(".item")];
+  const heading = section.querySelector(".section-title");
+  const {edges, levels} = mindGraph(cards.map(card => card.id.slice(5)));
+  const columns = new Map();
+  for (const card of cards) {
+    const level = levels.get(card.id.slice(5));
+    if (!columns.has(level)) columns.set(level, []);
+    columns.get(level).push(card);
+  }
+  const top = heading.offsetHeight + 40, gap = 20, positions = new Map();
+  let width = 280, bottom = top;
+  for (const [level, column] of columns) {
+    const x = 18 + level*388;
+    let y = top;
+    for (const card of column) {
+      card.style.left = x+"px";
+      card.style.top = y+"px";
+      positions.set(card.id.slice(5), {x, y, w:card.offsetWidth, h:card.offsetHeight});
+      y += card.offsetHeight+gap;
+      width = Math.max(width,x+card.offsetWidth+18);
+    }
+    bottom = Math.max(bottom,y);
+  }
+  let bypass = 0;
+  const selected = section.querySelector('.mind-edge[aria-pressed="true"]')?.dataset.edge;
+  mindConnections = edges.map(edge => ({
+    label: ITEM_BY_ID[edge.from].title + " → " + ITEM_BY_ID[edge.to].title, reasons:[edge]
+  }));
+  const paths = edges.map(({from,to,optional}, index) => {
+    const source = positions.get(from), target = positions.get(to);
+    const x = source.x+source.w, y = source.y+source.h/2;
+    const tx = target.x-3, ty = target.y+target.h/2;
+    const bridge = (x+tx)/2;
+    let d = `M ${x} ${y} C ${bridge} ${y}, ${bridge} ${ty}, ${tx-15} ${ty} H ${tx}`;
+    if (levels.get(to)-levels.get(from) !== 1) {
+      const lane = bottom + (++bypass)*9;
+      d = `M ${x} ${y} H ${x+15} V ${lane} H ${tx-15} V ${ty} H ${tx}`;
+    }
+    return mindArrow(index,mindConnections[index].label,d,optional ? "optional-edge" : "required-edge","mind-arrow",String(index)===selected);
+  });
+  section.style.width = width+"px";
+  section.style.height = bottom+bypass*9+12+"px";
+  section.querySelector("svg").innerHTML =
+    '<defs><marker id="mind-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 8 4 L 0 8 Z" fill="var(--accent)" stroke="none"/></marker></defs>'+paths.join("");
+}
+
+function sizeMind() {
+  const view = document.getElementById("mind-viewport");
+  if (!view?.querySelector) return;
+  const plane = view.querySelector(".mind-plane"), sheet = plane.parentElement;
+  const section = plane.querySelector(".mind-section");
+  if (section) layoutMindSection(section);
+  plane.style.width = (section || plane.querySelector(".mind-tree")).style.width;
+  const w = plane.offsetWidth, h = plane.offsetHeight;
+  const fit = Math.min(1,(view.clientWidth-12)/w,(view.clientHeight-12)/h);
+  const scale = mindZoom || fit;
+  view.dataset.scale = scale;
+  view.dataset.fit = fit;
+  plane.style.transform = "scale("+scale+")";
+  sheet.style.width = w*scale+"px"; sheet.style.height = h*scale+"px";
+  sheet.style.marginTop = Math.max(0,(view.clientHeight-h*scale)/2)+"px";
+  document.getElementById("mind-level").textContent = Math.round(scale*100)+"%";
+  document.getElementById("mind-out").disabled = scale <= fit;
+  document.getElementById("mind-in").disabled = scale >= 2;
+}
+
+function zoomMind(step, point) {
+  const view = document.getElementById("mind-viewport");
+  const previous = Number(view.dataset.scale), fit = Number(view.dataset.fit);
+  const sheet = view.querySelector(".mind-sheet");
+  const {x,y} = point || {x:view.clientWidth/2, y:view.clientHeight/2};
+  const anchorX = (view.scrollLeft+x-sheet.offsetLeft)/previous;
+  const anchorY = (view.scrollTop+y-sheet.offsetTop)/previous;
+  mindZoom = step ? Math.min(2,Math.max(fit,previous*(step>0 ? 1.4 : 1/1.4))) : 0;
+  if (mindZoom <= fit) mindZoom = 0;
+  sizeMind();
+  view.scrollLeft = anchorX*view.dataset.scale + sheet.offsetLeft-x;
+  view.scrollTop = anchorY*view.dataset.scale + sheet.offsetTop-y;
+}
+
+function wheelMind(event) {
+  if (!event.deltaY || event.target.closest("textarea,select")) return;
+  event.preventDefault();
+  const view = event.currentTarget, rect = view.getBoundingClientRect();
+  zoomMind(-event.deltaY, {x:event.clientX-rect.left-view.clientLeft, y:event.clientY-rect.top-view.clientTop});
+}
+
+function panMind(event) {
+  if (event.pointerType !== "mouse" || event.button ||
+      event.target.closest("button,a,input,label,textarea,select,summary,[role=button]")) return;
+  event.preventDefault();
+  const view = event.currentTarget, x = event.clientX, y = event.clientY;
+  const left = view.scrollLeft, top = view.scrollTop;
+  view.classList.add("is-panning");
+  view.setPointerCapture(event.pointerId);
+  view.onpointermove = move => { view.scrollLeft = left+x-move.clientX; view.scrollTop = top+y-move.clientY; };
+  view.onlostpointercapture = () => {
+    view.onpointermove = null;
+    view.classList.remove("is-panning");
+  };
+}
+window.addEventListener("resize",sizeMind);
+
+let mindExpanded = false;
+function mindFullscreen(app) {
+  return mindExpanded || document.fullscreenElement === app;
+}
+function syncMindFullscreen() {
+  const app = document.getElementById("app");
+  const button = document.getElementById("mind-fullscreen");
+  if (!button) return;
+  button.textContent = mindFullscreen(app) ? "Exit fullscreen" : "Fullscreen";
+  sizeMind();
+}
+function exitMindFullscreen(app) {
+  if (mindExpanded) {
+    mindExpanded = false;
+    app.classList.remove("mind-expanded");
+    syncMindFullscreen();
+  }
+  if (document.fullscreenElement === app) document.exitFullscreen().catch(() => {});
+}
+async function toggleMindFullscreen() {
+  const app = document.getElementById("app");
+  if (mindFullscreen(app)) return exitMindFullscreen(app);
+  if (app.requestFullscreen) {
+    try { await app.requestFullscreen(); return; } catch { /* The host may block fullscreen. */ }
+  }
+  if (!mindView) return;
+  mindExpanded = true;
+  app.classList.add("mind-expanded");
+  syncMindFullscreen();
+}
+document.addEventListener("fullscreenchange",syncMindFullscreen);
+document.addEventListener("keydown",event => {
+  if (event.key === "Escape" && mindExpanded) exitMindFullscreen(document.getElementById("app"));
+});
+
+function mindFrame(content,active) {
+  return `<div class="mind-tools" role="group" aria-label="Mind map navigation">
+    ${active ? '<button id="mind-back" class="btn-secondary" onclick="focusMindGroup(null)">← Back to overview</button>' : ""}
+    <button class="btn-secondary" id="mind-out" aria-label="Zoom out" onclick="zoomMind(-.25)" ${mindZoom <= .5 ? "disabled" : ""}>−</button>
+    <output id="mind-level" aria-label="Zoom level">${Math.round(mindZoom*100)}%</output>
+    <button class="btn-secondary" id="mind-in" aria-label="Zoom in" onclick="zoomMind(.25)">+</button><button class="btn-secondary" onclick="zoomMind(0)">Fit map</button>
+    <button type="button" class="btn-secondary" id="mind-fullscreen" onclick="toggleMindFullscreen()">${mindFullscreen(document.getElementById("app")) ? "Exit fullscreen" : "Fullscreen"}</button></div>
+    <div id="mind-connection" class="mind-connection" aria-live="polite" hidden></div>
+    <div class="mind-viewport${active ? " is-section" : ""}" id="mind-viewport" tabindex="0" aria-label="Zoomable mind map" onpointerdown="panMind(event)">
+    <div class="mind-sheet"><div class="mind-plane">${content}</div></div></div>`;
+}
+
+function cardLayout(sections, groups) {
+  if (!mindView) return sections.join("");
+  const index = groups.findIndex(g => g.key === mindFocus);
+  if (index >= 0) return mindFrame('<section class="mind-section"><svg role="group" aria-label="Card connections"></svg>'+sections[index]+'</section>',true);
+  if (mindFocus !== null) { mindFocus = null; mindZoom = 0; }
+  const {connections,levels} = mindOverviewGraph(groups);
+  const positions = new Map(), rows = new Map();
+  const nodeWidth = 154, nodeHeight = 62;
+  const nodes = groups.map(group => {
+    const col = levels.get(group.key), row = rows.get(col) || 0;
+    rows.set(col,row+1);
+    const x = 18+col*206, y = 52+row*88;
+    positions.set(group.key,{x,y});
+    const color = isColor(group.color) ? NAMED_COLORS[group.color] || group.color : "var(--accent)";
+    const count = group.cards.length;
+    return `<button type="button" class="mind-node" style="left:${x}px;top:${y}px;--ink:${color}"
+      data-key="${escHtml(group.key)}" onclick="focusMindGroup(this.dataset.key,this)" title="${escHtml(group.name)}">
+      <span>${escHtml(group.name)}</span><small>${count} ${count === 1 ? "card" : "cards"}</small></button>`;
+  });
+  const width = Math.max(310,...[...positions.values()].map(p => p.x+nodeWidth+18));
+  const bottom = Math.max(138,...[...positions.values()].map(p => p.y+nodeHeight+12));
+  let bypass = 0;
+  const names = new Map(groups.map(group => [group.key,group.name]));
+  mindConnections = connections.map(({from,to,reasons}) => ({label:names.get(from)+" → "+names.get(to),reasons}));
+  const arrows = connections.map(({from,to,optional,entry}, index) => {
+    const source = positions.get(from), target = positions.get(to);
+    const x = source.x+nodeWidth, y = source.y+nodeHeight/2;
+    const tx = target.x-3, ty = target.y+nodeHeight/2;
+    const bridge = (x+tx)/2;
+    let d = `M ${x} ${y} C ${bridge} ${y}, ${bridge} ${ty}, ${tx-15} ${ty} H ${tx}`;
+    if (levels.get(to)-levels.get(from) !== 1) {
+      const lane = bottom+(++bypass)*10;
+      d = `M ${x} ${y} H ${x+12} V ${lane} H ${tx-15} V ${ty} H ${tx}`;
+    }
+    const style = "branch-edge"+(optional ? " optional-edge" : "")+(entry ? "" : " later-edge");
+    return mindArrow(index,mindConnections[index].label,d,style,"mind-overview-arrow");
+  });
+  const height = bottom+bypass*10+12;
+  return mindFrame(`<div class="mind-tree" style="width:${width}px;height:${height}px">
+    <svg role="group" aria-label="Section connections"><defs><marker id="mind-overview-arrow" viewBox="0 0 8 8" refX="7" refY="4"
+      markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 8 4 L 0 8 Z" fill="var(--accent)"/></marker></defs>
+      ${arrows.join("")}</svg>
+    <h2 class="mind-root"><button type="button" class="cards-home" id="mind-overview" title="Back to Cards" onclick="returnToCards(true)">${escHtml(CONFIG.game)}</button></h2>${nodes.join("")}</div>`,false);
+}
+
 function renderChecklist(f) {
   shownSections = [];
   const filtered = ITEMS.filter(i => i.id === forceShowId || matches(i, f));
@@ -2025,12 +2662,12 @@ function renderChecklist(f) {
     // Ticks are stored in the order they were made, so reversing them gives newest first
     const when = new Map([...checkedSet].map((cardId, n) => [cardId, n]));
     const newest = [...filtered].sort((a, b) => (when.get(b.id) ?? Infinity) - (when.get(a.id) ?? Infinity));
-    return `
+    return cardLayout([`
       <div class="section-title">
         <span>Completed, newest first</span>
         <span class="section-count">${checkedSet.size} / ${ITEMS.length} collected</span>
       </div>
-      <div class="checklist">${newest.map(i => renderCard(i, f.query)).join("")}</div>`;
+      <div class="checklist">${newest.map(i => renderCard(i, f.query, undefined, mindView)).join("")}</div>`], [{key:"",name:"Completed, newest first",cards:newest}]);
   }
   const byType = ui.group === "type";
   const keyOf = i => byType ? i.type : i.area;
@@ -2039,7 +2676,7 @@ function renderChecklist(f) {
   // The order comes from all cards, so ticking some off never moves a section
   const keys = (byType ? Object.keys(TYPES) : areaList()).filter(k => everySection || groups[k]);
   shownSections = keys;
-  return keys.map(key => {
+  return cardLayout(keys.map(key => {
     const all = ITEMS.filter(i => keyOf(i) === key);
     const done = all.filter(isDone).length;
     const pct = all.length ? Math.round((done / all.length) * 100) : 0;
@@ -2050,8 +2687,9 @@ function renderChecklist(f) {
         <span class="section-end"><span class="section-count">${done} / ${all.length} collected · ${pct}%</span>${add}</span>
       </div>
       <div class="region-progress${byType ? "" : areaLine(key)}"${byType ? "" : areaLineStyle(key)}><div style="width:${pct}%"></div></div>
-      <div class="checklist">${sortItems(groups[key] || []).map(i => renderCard(i, f.query, byType ? "type" : "area")).join("")}</div>`;
-  }).join("");
+      <div class="checklist">${sortItems(groups[key] || []).map(i => renderCard(i, f.query, byType ? "type" : "area", mindView)).join("")}</div>`;
+  }), mindView && keys.map(key => ({key, name:byType ? TYPES[key].title : key,
+    color:byType ? TYPES[key].color : areaColor(key), cards:sortItems(groups[key] || []), allCards:ITEMS.filter(i => keyOf(i) === key)})));
 }
 
 // Who made the guides: names and links from the pack
@@ -2077,7 +2715,16 @@ function stickEditBar() {
 }
 window.addEventListener("resize", stickEditBar);
 
+function mindPan() {
+  const el = document.getElementById("mind-viewport");
+  return el && [el.scrollLeft,el.scrollTop];
+}
+function restoreMindPan(pan) {
+  const el = document.getElementById("mind-viewport");
+  if (el && pan) { el.scrollLeft = pan[0]; el.scrollTop = pan[1]; }
+}
 function render() {
+  const pan = mindView && mindPan();
   // A jumped-to card stays visible only until a filter or search changes
   if (forceShowId && JSON.stringify(readFilters()) !== jumpFilterSig) forceShowId = null;
   const query = readFilters().query;
@@ -2092,6 +2739,10 @@ function render() {
   document.getElementById("group-mode").value = ui.group;
   document.getElementById("codes-view").textContent = codesView ? "Back to Cards" : "Codes List";
   document.getElementById("quick-codes").textContent = codesView ? "Cards" : "Codes";
+  const mindButton = document.getElementById("mind-view");
+  mindButton.textContent = mindView ? "Back to Cards" : "Mind Map";
+  mindButton.ariaPressed = String(mindView);
+  document.getElementById("map-view").textContent = mapView ? "Back to Cards" : "Path Map";
   renderFilterBar();
   showFilterCounts();
   syncFilterBoxes();
@@ -2100,7 +2751,14 @@ function render() {
   document.getElementById("edit-bar").style.display = editMode ? "flex" : "none";
   stickEditBar();
   document.getElementById("pack-state").textContent = packDirty ? "• edited, not exported" : "";
-  document.getElementById("app").innerHTML = (codesView ? renderCodes : renderChecklist)(readFilters());
+  const app = document.getElementById("app");
+  app.innerHTML = (mapView ? renderMap : codesView ? renderCodes : renderChecklist)(readFilters());
+  if (mindFullscreen(app) && !app.querySelector(".mind-viewport")) exitMindFullscreen(app);
+  if (mindView) {
+    sizeMind();
+    document.getElementById("mind-viewport")?.addEventListener?.("wheel",wheelMind,{passive:false});
+  }
+  restoreMindPan(pan);
   if (window.scrollY !== y) window.scrollTo(0, y); // keep your place after clicks
 }
 
@@ -2187,6 +2845,7 @@ let cardsAt = 0; // where you were among the cards
 const ed = {
   toggle() {
     if (!ed.mayLeave()) return;
+    mapView = false;
     editMode = !editMode;
     codesView = false;
     draft = null;
@@ -2418,7 +3077,9 @@ const ed = {
   draw() {
     const box = document.getElementById("editor");
     box.style.display = draft ? "block" : "none";
-    document.getElementById("app").style.display = draft ? "none" : "";
+    const app = document.getElementById("app");
+    if (draft && mindFullscreen(app)) exitMindFullscreen(app);
+    app.style.display = draft ? "none" : "";
     renderInventory();
     for (const kind of ["card", "category", "area", "gear", "codes", "credits", "settings"])
       document.getElementById("tab-" + kind).classList[(draft ? draft.kind : "card") === kind ? "add" : "remove"]("active");
@@ -2454,10 +3115,10 @@ const BLANK = {
 const DRAFTS = {
   card(id) {
     const it = id && ITEM_BY_ID[id];
-    if (!it) return { type: currentPack.categories[0] ? currentPack.categories[0].key : "", area: "", title: "", needs: [], gives: [], req: "", desc: "", missable: "", guide: "", steps: [BLANK.step()], after: null };
+    if (!it) return { type: currentPack.categories[0] ? currentPack.categories[0].key : "", area: "", title: "", needs: [], gives: [], mapNote: "", req: "", desc: "", missable: "", guide: "", steps: [BLANK.step()], after: null };
     return {
       type: it.type, area: it.area, title: it.title, needs: it.requiresGear.map(r => [].concat(r)), gives: [...(it.gives || [])],
-      req: it.req, desc: it.desc, missable: it.missable || "", guide: it.guide, steps: it.steps.map((text, n) => ({ text, was: n })),
+      mapNote: it.mapNote || "", req: it.req, desc: it.desc, missable: it.missable || "", guide: it.guide, steps: it.steps.map((text, n) => ({ text, was: n })),
       after: null
     };
   },
@@ -2522,7 +3183,7 @@ const PREVIEWS = {
     if (!TYPES[d.type]) return `<p class="ed-hint">Add a category first.</p>`;
     const item = {
       id: original || "preview", type: d.type, area: d.area || "(no area yet)", title: d.title || "(no title yet)",
-      requiresGear: requirements(d.needs), req: d.req, desc: d.desc, missable: d.missable,
+      requiresGear: requirements(d.needs), mapNote: d.mapNote, req: d.req, desc: d.desc, missable: d.missable,
       guide: webLink(d.guide.trim()), steps: d.steps.map(s => s.text).filter(s => s.trim())
     };
     // the real card keeps the id; the copy shows its steps open until you fold them
@@ -2563,7 +3224,7 @@ const PREVIEWS = {
 const SAVERS = {
   card(d, original) {
     const requiresGear = requirements(d.needs);
-    const card = { type: d.type, area: d.area, title: d.title, requiresGear, gives: d.gives.filter(Boolean), req: d.req, desc: d.desc, missable: d.missable, guide: d.guide.trim(), steps: d.steps };
+    const card = { type: d.type, area: d.area, title: d.title, requiresGear, gives: d.gives.filter(Boolean), mapNote: d.mapNote, req: d.req, desc: d.desc, missable: d.missable, guide: d.guide.trim(), steps: d.steps };
     ed.finish(editPack.putCard(currentPack, card, original, d.after === null ? undefined : d.after));
   },
   gear(d) {
@@ -2854,6 +3515,7 @@ const FORMS = {
       ${edArea("Description", "desc", d.desc)}
       <fieldset><legend>Requires (cards or items)</legend>${needs}${edButton("+ Requirement", "ed.add('needs', 'need')")}</fieldset>
       ${edArea("Conditions", "req", d.req)}
+      ${edField("Path Map note (optional, no spoilers)", "mapNote", d.mapNote)}
       <fieldset><legend>Ticking this card gives</legend>${d.gives.map((g, n) => `<div class="ed-row">
           <div class="ed-field">${combo.html("Item given (type to search)", gears, g, { path: `gives.${n}` })}</div>
           ${edButton("✕", `ed.remove('gives', ${n})`, 'title="Remove this item"')}
