@@ -1,0 +1,32 @@
+{
+  "packs": [
+    {
+      "file": "conkers-bad-fur-day.zip",
+      "game": "Conker's Bad Fur Day",
+      "version": "1.10.4",
+      "size": 57160,
+      "counts": [
+        {
+          "label": "cards",
+          "n": 79
+        }
+      ]
+    },
+    {
+      "file": "minecraft-java-26-3.zip",
+      "game": "Minecraft Java 26.3",
+      "version": "1.8.3",
+      "size": 504048,
+      "counts": [
+        {
+          "label": "items",
+          "n": 1792
+        },
+        {
+          "label": "recipes",
+          "n": 2042
+        }
+      ]
+    }
+  ]
+}

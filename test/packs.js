@@ -951,6 +951,7 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
 
   // ---- standalone crafting catalog, recipe direction, editing and ZIP persistence
   assert.deepStrictEqual(plain([first.pack.catalog,first.pack.recipes]), [[],[]], "older packs open without recipe files");
+  call(require("fs").readFileSync(require("path").join(__dirname, "recipe-demo.js"), "utf8"));
   const demo = plain(call("recipeDemoPack()"));
   assert.equal(demo.catalog.length,5);
   assert.equal(demo.recipes.length,4);
@@ -1309,6 +1310,48 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
     commit(E.editPack.deleteStation(pack(),"Spare"));
     E.ed.close(); call("returnToCards()");
   }
+  // the Packs tab lists packs/index.json, and opens a pack from the list
+  {
+    const fs = require("fs"), path = require("path");
+    const folder = path.join(__dirname, "..", "packs");
+    const index = JSON.parse(fs.readFileSync(path.join(folder, "index.json"), "utf8"));
+    index.packs.push({ file: "../escape.zip", game: "Bad", version: "1", size: 1, counts: [] },
+      { file: "ok.zip", game: "<b>Tags</b>", version: "9", size: 2048, counts: [{ label: "cards", n: 3 }, { label: "bad", n: -1 }] });
+    const bytes = name => { const zip = fs.readFileSync(path.join(folder, name)); return zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength); };
+    const asked = [];
+    ctx.location = { protocol: "https:", hash: "" };
+    ctx.fetch = async url => {
+      asked.push(url);
+      if (url.endsWith("index.json")) return { ok: true, json: async () => index };
+      return { ok: true, arrayBuffer: async () => bytes(url.replace("packs/", "")) };
+    };
+    const settle = () => new Promise(resolve => setTimeout(resolve, 30));
+    use(demo);
+    call("togglePacksView()");
+    await settle();
+    assert(app().includes("Conker's Bad Fur Day") && app().includes("Minecraft Java 26.3"), "the Packs tab lists the packs");
+    assert(app().includes("56 KB") && app().includes("1,792 items") && app().includes("2,042 recipes"), "with their size and what is in them");
+    assert(!app().includes("escape.zip") && app().includes("&lt;b&gt;Tags&lt;/b&gt;") && !app().includes("<b>Tags</b>") && !app().includes("-1 bad"),
+      "a name that is not a plain zip is dropped, and what the list says is shown as text");
+    assert.deepStrictEqual([el("packs-view").ariaPressed, el("search").hidden, el("edit-button").hidden, el("checklist-actions").hidden], ["true", true, true, true],
+      "the tab is pressed, and the checklist's own controls are put away");
+    await call("openListedPack")("conkers-bad-fur-day.zip");
+    assert(asked.includes("packs/conkers-bad-fur-day.zip") && el("game-name").textContent === "Conker's Bad Fur Day", "Open loads the pack");
+    assert.equal(call("packsView"), false, "and leaves the Packs tab");
+    call("togglePacksView()"); await settle();
+    await call("openListedPack")("minecraft-java-26-3.zip");
+    assert.deepStrictEqual([el("game-name").textContent, call("recipesView")], ["Minecraft Java 26.3", true], "a pack of recipes opens in Recipes");
+    await call("openListedPack")("../escape.zip");
+    assert(!asked.includes("packs/../escape.zip"), "a name outside packs/ is not fetched");
+    ctx.fetch = async () => ({ ok: false });
+    call("togglePacksView()"); await settle();
+    assert(app().includes("could not be read"), "a list that cannot be read says so");
+    delete ctx.location; delete ctx.fetch;
+    call("togglePacksView()"); call("returnToCards()"); call("togglePacksView()");
+    assert(app().includes("Opened from a file") && app().includes("Load From File"), "from a file, the tab points to Load From File");
+    call("returnToCards()");
+    use(demo);
+  }
   // saving a recipe that widens a station keeps the ingredients you placed in the same cells
   use(demo);
   call("toggleRecipesView()");
@@ -1321,8 +1364,8 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   assert(el("editor").innerHTML.indexOf("New item") < el("editor").innerHTML.indexOf('id="ed-list"'), "the catalog form is above its list");
   assert.deepStrictEqual([el("load-pack").textContent,el("export-pack").textContent,el("new-pack").textContent],["Load Pack","Export Pack","New Pack"],
     "in Recipes the pack buttons name the whole pack");
-  assert.deepStrictEqual([el("demo-pack").hidden,el("recipe-edit-tabs").hidden,el("edit-button").ariaPressed],[false,false,"true"],
-    "Recipes shows its edit tabs and the demo pack, and the Edit button is pressed");
+  assert.deepStrictEqual([el("recipe-edit-tabs").hidden,el("edit-button").ariaPressed],[false,"true"],
+    "Recipes shows its edit tabs, and the Edit button is pressed");
   ed.set("name","Test Head"); ed.set("category","Parts");
   ed.save();
   assert.equal(pack().catalog.at(-1).name,"Test Head");

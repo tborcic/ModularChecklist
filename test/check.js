@@ -51,6 +51,15 @@ async function load(source) {
   for (const k of seen)
     if (!keys.includes(k) && !keys.includes(pack.history.stepKeys[k]) && !gone.has(k.split("~")[0])) problems.push("step reworded without a history mapping: " + k + " (that card's keys now: " + keys.filter(x => x.split("~")[0] === k.split("~")[0]).join(", ") + ")");
 
+  // the Packs tab lists packs/index.json, which has to match the zips beside it
+  const folder = path.join(__dirname, "..", "packs");
+  if (fs.existsSync(folder)) {
+    const zips = fs.readdirSync(folder).filter(name => name.endsWith(".zip")).sort();
+    const listed = fs.existsSync(path.join(folder, "index.json")) ? JSON.parse(fs.readFileSync(path.join(folder, "index.json"), "utf8")).packs : [];
+    const now = zips.map(name => name + ":" + fs.statSync(path.join(folder, name)).size).join();
+    if (now !== listed.map(p => p.file + ":" + p.size).join()) problems.push("packs/index.json does not match the zips in packs/: run node tools/list_packs.js");
+  }
+
   if (problems.length) stop(problems);
   if (args.includes("--snapshot")) fs.writeFileSync(snap, JSON.stringify([...new Set([...seen, ...keys])].sort()) + "\n");
   console.log("OK " + pack.cards.length + " cards, " + pack.gear.length + " gear, app v" + run("APP_VERSION") + ", checklist v" + pack.config.version);

@@ -379,7 +379,7 @@ assert(editAt > menuAt && editAt < panelAt, "an Edit button follows More");
 assert(/id="edit-button"[^>]*onclick="ed\.toggle\(\)"/.test(head) && !head.includes('id="edit-menu"'), "one click opens edit mode, with no menu around it");
 const packAt = head.indexOf('id="pack-menu"');
 assert(packAt > editAt && packAt < panelAt, "the Pack menu follows the Edit button");
-for (const part of ["pack-file", "exportChecklist()", "startNewChecklist()", "downloadRecipeDemo()", "backToExample()"])
+for (const part of ["pack-file", "exportChecklist()", "startNewChecklist()", "backToExample()"])
   assert(head.indexOf(part, packAt) > packAt && head.indexOf(part, packAt) < panelAt && !head.slice(menuAt, packAt).includes(part + '"'), part + " is in the Pack menu");
 
 assert(head.indexOf('id="edit-bar"') > panelAt, "the edit bar is in the header, under the filters");

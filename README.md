@@ -22,7 +22,8 @@ A pack is a ZIP of JSON files. Open `packs/conkers-bad-fur-day.zip` and export i
 
 ## Ready-made packs
 
-The `packs/` folder holds packs to open with **Pack → Load Checklist**:
+The `packs/` folder holds ready-made packs. On the website the **Packs** tab lists them: **Open** loads one, **Download** keeps the zip. Anywhere else, open a zip with **Pack → Load Checklist**. The tab reads `packs/index.json`; after adding or changing a zip, run `node tools/list_packs.js` to write it again (`node test/check.js` fails when it is out of date).
+
 
 - `conkers-bad-fur-day.zip` is the example, and the one file the example lives in: the website opens it, and `index.html` holds no example. To change it, open it in the page, edit, use **Pack → Export Checklist**, replace this file, and run `node test/check.js --snapshot`.
 - `minecraft-java-26-3.zip` holds the vanilla Java 26.3 recipes: 1,792 items with icons, areas, stations and 2,042 recipes. `tools/import_minecraft_recipes.py` builds it (see below). Its icons are drawn from Minecraft's own textures, which belong to Mojang.
@@ -38,7 +39,7 @@ Switch between **Checklist** and **Recipes** at the top. Each section shows its 
 
 1. Press **Edit** in Recipes, then the **Catalog** tab, to add items, choose or type a category, say which area each can be obtained in, add a description, and upload optional icons. Areas are made in the **Areas** tab, the same form as in the checklist, the **Stations** tab holds the crafting grids that recipes choose from (each can be tied to a catalog item, or have an uploaded icon), and the **Categories** tab gives the catalog's categories their colours the same way. Each form shows a preview. Catalog items are separate from checklist Gear and its progress.
 2. Use the **Recipes** tab to choose the ingredient grid’s rows and columns. Select a slot, choose its ingredient and quantity, and leave the other slots empty as needed. The catalog is listed beside the form: filter it, click an item to select it, then click slots to place it (or drag it onto a slot). Right click a slot to empty it, or use **×** to clear the grid. Set one or more results beside the grid.
-3. Use **Pack → Export Pack** to share the catalog, recipes and icons with the pack. **Pack → Download Demo Pack** provides a separate Minecraft crafting example. Open it with **Pack → Load Pack**.
+3. Use **Pack → Export Pack** to share the catalog, recipes and icons with the pack. Open a pack with **Pack → Load Pack**.
 
 Recipes are saved in the optional `catalog.json` and `recipes.json` files. Icons are embedded as small PNGs.
 

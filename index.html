@@ -69,12 +69,13 @@
 
     .top-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 
-    button.btn-secondary {
+    button.btn-secondary, a.btn-secondary {
       background: var(--surface); border: 1px solid var(--border); color: var(--text);
       padding: 0.55rem 0.85rem; border-radius: 8px; font-size: 0.85rem; cursor: pointer;
       transition: background 0.15s, border-color 0.15s;
     }
-    button.btn-secondary:hover { background: var(--surface-hover); border-color: var(--accent); }
+    a.btn-secondary { display: inline-block; text-decoration: none; }
+    button.btn-secondary:hover, a.btn-secondary:hover { background: var(--surface-hover); border-color: var(--accent); }
 
     button.reset-btn {
       background: transparent; border: 1px solid #5c2838; color: #fda4af;
@@ -371,6 +372,10 @@
     .recipe-dims label { display:grid; gap:.25rem; font-size:.82rem }
     .recipe-dims input { width:5rem; padding:.35rem; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:6px }
     .recipe-station-edit.btn-secondary { flex:none; width:26px; height:26px; display:grid; place-items:center; padding:0; font-size:1rem; line-height:1; margin-inline-start:auto }
+    .packs { margin-top:.9rem; display:grid; gap:.7rem }
+    .pack-entry { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem 1rem; padding:.8rem; border:1px solid var(--border); border-radius:10px; background:var(--surface); overflow-wrap:anywhere }
+    .pack-entry small { display:block; color:var(--muted); font-size:.82rem; margin-top:.15rem }
+    .pack-actions { display:flex; gap:.4rem; flex-wrap:wrap }
     .recipe-number { display:grid; gap:.25rem; font-size:.82rem }
     .recipe-item-about { margin:-.3rem 0 .8rem }
     .recipe-areas { display:inline-flex; flex-wrap:wrap; gap:.25rem; vertical-align:middle }
@@ -395,7 +400,7 @@
     .menu summary { list-style: none; cursor: pointer; background: var(--surface); border: 1px solid var(--border); padding: 0.55rem 0.85rem; border-radius: 8px; font-size: 0.85rem; user-select: none; }
     .menu summary::-webkit-details-marker { display: none; }
     /* buttons and menu buttons are one family: same font and height */
-    button.btn-secondary, button.reset-btn, .menu summary { font-family: inherit; line-height: 1.3; box-sizing: border-box; }
+    button.btn-secondary, a.btn-secondary, button.reset-btn, .menu summary { font-family: inherit; line-height: 1.3; box-sizing: border-box; }
     .menu-list { position: absolute; z-index: 150; top: calc(100% + 4px); right: 0; display: grid; gap: 0.35rem; min-width: 13rem; padding: 0.5rem; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
     .menu-list button { text-align: left; }
     .filter-panel { margin-top: 0.7rem; max-height: 60vh; overflow-y: auto; }
@@ -580,6 +585,7 @@
       <nav class="section-nav" aria-label="Sections">
         <button type="button" class="btn-secondary" id="checklist-view" aria-pressed="true" onclick="returnToCards(true)">Checklist</button>
         <button type="button" class="btn-secondary" id="recipes-view" aria-pressed="false" onclick="if (!recipesView) toggleRecipesView()">Recipes</button>
+        <button type="button" class="btn-secondary" id="packs-view" aria-pressed="false" onclick="if (!packsView) togglePacksView()">Packs</button>
       </nav>
     </div>
 
@@ -609,7 +615,6 @@
           <button class="btn-secondary" id="load-pack" onclick="document.getElementById('pack-file').click()">Load Checklist</button>
           <button class="btn-secondary" id="export-pack" onclick="exportChecklist()">Export Checklist</button>
           <button class="btn-secondary" id="new-pack" onclick="startNewChecklist()">New Checklist</button>
-          <button class="btn-secondary" id="demo-pack" onclick="downloadRecipeDemo()" hidden>Download Demo Pack</button>
           <button class="btn-secondary" onclick="backToExample()">Back to Example</button>
         </div>
       </details>
@@ -724,7 +729,7 @@
 
 <script id="data">
 // Bump this on each release; it is shown next to the title and saved in exports.
-const APP_VERSION = "0.43.0";
+const APP_VERSION = "0.44.0";
 
 // The checklist the page starts with when none is kept in this browser. It is null: the page starts
 // empty, and on a web host opens the example pack file (packs/conkers-bad-fur-day.zip). The tests
@@ -1517,28 +1522,6 @@ function newPack(game, tail = Math.random().toString(36).slice(2, 6)) {
 function recipeStackHas(stack,id) {
   return stack?.item === id || Boolean(stack?.alternatives?.includes(id));
 }
-// Demonstration icons are original bitmap drawings, not game assets.
-function recipeDemoPack() {
-  const pack = newPack("Minecraft Crafting Demo", "dem1").pack;
-  pack.config.version = "1.2.0";
-  pack.stations = [{"name": "Crafting grid", "cols": 2, "rows": 2}, {"name": "Crafting table", "cols": 3, "rows": 3}];
-  pack.areas = [{"name": "Forest", "color": "gold"}, {"name": "Crafting", "color": "blue"}];
-  pack.catalog = [
-    {"id": "item-1", "name": "Oak Log", "category": "Materials", "description": "Wood from an oak tree. Chop it with any tool, or with bare hands.", "areas": ["Forest"], "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAASklEQVR4nGNggIKHC6L/I2OYOFzy18laMIYpmOpvDFGELOmoroupCMQASSDTMEm4AmzGgxSjWAPTAZMA0SgOhUnAjcYGQIrQdQIAKKRxXNroxSUAAAAASUVORK5CYII="},
-    {"id": "item-2", "name": "Oak Planks", "category": "Materials", "description": "Made from a log: one log gives four planks.", "area": "Crafting", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAL0lEQVR4nGNgIAY8XBD9HxuGK/h1svb/VH9jFIyiAAQc1XX/I2PKrMBQQNAKfAAAFhlMjuuQsfQAAAAASUVORK5CYII="},
-    {"id": "item-3", "name": "Stick", "category": "Materials", "description": "Two planks, one above the other, give four sticks. They are the handle of a tool.", "area": "Crafting", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAIklEQVR4nGNgIBc8XBD9H6fkr5O1/6f6G2NXMBCSIIBPEgCRFB+bsJVzwQAAAABJRU5ErkJggg=="},
-    {"id": "item-4", "name": "Crafting Table", "category": "Stations", "description": "Four planks in a square make one. It gives you the 3×3 grid.", "area": "Crafting", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAQUlEQVR4nGNgIAY8XBD9H4R/nawF0zCMocBRXReMMRSg64SZBlcw1d/4PwiDdMPYIIyiAESDFCDz4QAmgYuPFwAAVLJG714e4UEAAAAASUVORK5CYII="},
-    {"id": "item-5", "name": "Wooden Pickaxe", "category": "Tools", "description": "Three planks across the top and two sticks below, on a crafting table.", "area": "Crafting", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAN0lEQVR4nGNggIKp/sb/QRjGRwEgiYcLouEYQ4Gjui5YN7JCrCbBFGJVABLE6Qa8kjCjcUoSAgB1GixFQf0f2QAAAABJRU5ErkJggg=="}
-  ];
-  pack.recipes = [
-    {"id": "recipe-1", "title": "Cut Oak Planks", "station": "Crafting grid", "cols": 1, "rows": 1, "slots": [{"item": "item-1", "qty": 1}], "outputs": [{"item": "item-2", "qty": 4}]},
-    {"id": "recipe-2", "title": "Shape Sticks", "station": "Crafting grid", "cols": 1, "rows": 2, "slots": [{"item": "item-2", "qty": 1}, {"item": "item-2", "qty": 1}], "outputs": [{"item": "item-3", "qty": 4}]},
-    {"id": "recipe-3", "title": "Build a Crafting Table", "station": "Crafting grid", "cols": 2, "rows": 2, "slots": [{"item": "item-2", "qty": 1}, {"item": "item-2", "qty": 1}, {"item": "item-2", "qty": 1}, {"item": "item-2", "qty": 1}], "outputs": [{"item": "item-4", "qty": 1}]},
-    {"id": "recipe-4", "title": "Craft a Wooden Pickaxe", "station": "Crafting table", "cols": 3, "rows": 3, "slots": [{"item": "item-2", "qty": 1}, {"item": "item-2", "qty": 1}, {"item": "item-2", "qty": 1}, null, {"item": "item-3", "qty": 1}, null, null, {"item": "item-3", "qty": 1}, null], "outputs": [{"item": "item-5", "qty": 1}]}
-  ];
-  return readPack(pack).pack;
-}
-
 </script>
 
 <script id="app">
@@ -1617,6 +1600,7 @@ const revealed = new Set(); // spoilers clicked this visit
 let forceShowId = null;
 let jumpFilterSig = null;
 let codesView = false, mapView = false, mindView = false;
+let packsView = false, packList = null, packListState = "";
 let recipesView = false, recipeSelected = "", recipeSearch = "", recipeCategory = "", cardsSearch = "";
 let recipeFilters = {}, recipeGrids = new Map(), recipeStock = new Map(), recipeStockPicker = false, recipeStockOpen = false;
 let recipeIngredient = "";
@@ -1784,7 +1768,7 @@ function setAllGear(checked) {
 let filtersOpen = false;
 function toggleFilters() { filtersOpen = !filtersOpen; renderFilterBar(); stickEditBar(); }
 function renderFilterBar() {
-  document.getElementById("filter-panel").style.display = filtersOpen && !recipesView ? "block" : "none";
+  document.getElementById("filter-panel").style.display = filtersOpen && !recipesView && !packsView ? "block" : "none";
   const f = readFilters();
   const active = [f.type, f.area, f.status].filter(v => v !== "all").length;
   const button = document.getElementById("filters-btn");
@@ -2282,6 +2266,7 @@ async function loadPackBytes(bytes) {
   if (!mayReplace()) return false;
   editMode = false;
   replacePack(read.pack);
+  if (!ITEMS.length && currentPack.recipes.length) toggleRecipesView(); // a pack of recipes only has nothing to show among the cards
   showNotice(`Loaded ${read.pack.config.game}${read.warnings.length ? `, with ${read.warnings.length} warning(s)` : ""}.`);
   return true;
 }
@@ -2300,9 +2285,6 @@ function download(parts, type, name) {
   a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-function downloadRecipeDemo() {
-  download([packToZip(recipeDemoPack())],"application/zip","minecraft-crafting-demo-v1.2.0.zip");
 }
 function exportChecklist() {
   download([packToZip(currentPack)], "application/zip", `${CONFIG.exportName}-v${CONFIG.version.replace(/[^\w.-]/g, "")}.zip`);
@@ -2391,7 +2373,7 @@ function toggleInvGroup(name) {
 function renderInventory() {
   // an edit form takes the page, so the panel waits until you are back at the cards
   const formOpen = typeof draft !== "undefined" && Boolean(draft);
-  document.getElementById("inventory-panel").style.display = panelShown() && !formOpen && !recipesView ? "block" : "none";
+  document.getElementById("inventory-panel").style.display = panelShown() && !formOpen && !recipesView && !packsView ? "block" : "none";
   document.getElementById("owned-summary").textContent = `${ownedGearSet.size} / ${GEAR_ITEMS.length} on hand`;
   const query = document.getElementById("inv-search").value.trim().toLowerCase();
   const groups = Object.create(null);
@@ -3240,6 +3222,7 @@ function restoreMindPan(pan) {
   if (el && pan) { el.scrollLeft = pan[0]; el.scrollTop = pan[1]; }
 }
 function setRecipesView(next) {
+  packsView = false; // leaving or entering Recipes, or going back to the cards, closes Packs
   if (next === recipesView) return;
   const search = document.getElementById("search");
   if (next) { cardsSearch = search.value; search.value = recipeSearch; }
@@ -3732,6 +3715,69 @@ function renderRecipeGrids(view) {
       <button class="btn-secondary" type="button" onclick="clearRecipeIngredientSelection()">Clear selection</button></div>` : ""}
     <div class="recipe-station-list">${stations}</div></details>`;
 }
+// ==================== PACKS ====================
+// The packs folder next to the page lists its zips in index.json (tools/list_packs.js writes it).
+const PACK_INDEX = "packs/index.json";
+const canFetch = () => typeof fetch === "function" && typeof location !== "undefined" && /^https?:$/.test(location.protocol);
+// only what the page expects is taken from a list it did not write itself
+function readPackList(data) {
+  const list = Array.isArray(data && data.packs) ? data.packs : [];
+  return list.slice(0, 200).filter(p => p && typeof p.file === "string" && /^[\w.-]+\.zip$/.test(p.file) && typeof p.game === "string" && p.game.trim())
+    .map(p => ({
+      file: p.file, game: p.game.slice(0, 120), version: String(p.version ?? "").slice(0, 40),
+      size: Number.isInteger(p.size) && p.size > 0 ? p.size : 0,
+      counts: (Array.isArray(p.counts) ? p.counts : []).filter(c => c && typeof c.label === "string" && Number.isInteger(c.n) && c.n > 0)
+        .slice(0, 6).map(c => ({ label: c.label.slice(0, 30), n: c.n }))
+    }));
+}
+async function loadPackList() {
+  if (!canFetch()) { packListState = "file"; return; }
+  packListState = "loading";
+  render();
+  try {
+    const response = await fetch(PACK_INDEX);
+    if (!response.ok) throw new Error("no list");
+    packList = readPackList(await response.json());
+    packListState = "";
+  } catch (e) { packList = null; packListState = "failed"; }
+  if (packsView) render();
+}
+function togglePacksView() {
+  if (typeof draft !== "undefined" && draft) {
+    if (!ed.mayLeave()) return;
+    ed.discard();
+  }
+  setRecipesView(false);
+  mindView = mapView = codesView = false;
+  packsView = true;
+  render();
+  window.scrollTo(0,0);
+  loadPackList();
+}
+const packSize = bytes => bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB";
+function renderPacks() {
+  const rows = (packList || []).map(p => `<article class="pack-entry"><div><strong>${escHtml(p.game)}</strong>
+      <small>v${escHtml(p.version)}${p.counts.map(c => ` · ${c.n.toLocaleString("en")} ${escHtml(c.label)}`).join("")}${p.size ? ` · ${packSize(p.size)}` : ""}</small></div>
+      <div class="pack-actions"><button class="btn-secondary" type="button" data-file="${escHtml(p.file)}" onclick="openListedPack(this.dataset.file)">Open</button>
+        <a class="btn-secondary" href="packs/${escHtml(p.file)}" download>Download</a></div></article>`).join("");
+  const note = { loading: "Reading the packs…", failed: "The list of packs could not be read.",
+    file: "The list is read from the website. Opened from a file, the page cannot read it: open a pack zip from your computer instead." }[packListState] ||
+    (packList && !packList.length ? "No packs are listed." : "");
+  return `<div class="packs"><h2>Packs</h2>
+    <p class="ed-hint">Ready-made checklists. Open one to use it here; Download keeps the zip. A pack you open stays in this browser.</p>
+    ${note ? `<p>${note}</p>` : ""}${rows}
+    <div><button class="btn-secondary" type="button" onclick="document.getElementById('pack-file').click()">Load From File</button></div></div>`;
+}
+async function openListedPack(file) {
+  if (!/^[\w.-]+\.zip$/.test(file)) return;
+  try {
+    const response = await fetch("packs/" + file);
+    if (!response.ok) throw new Error("the file was not found");
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length > MAX_ZIP) throw new Error("The zip is larger than 5 MB.");
+    await loadPackBytes(bytes);
+  } catch (e) { alert("Couldn't open that pack. Nothing was changed.\n\n" + e.message); }
+}
 function toggleRecipesView() {
   if (recipesView) return returnToCards(true);
   if (typeof draft !== "undefined" && draft) {
@@ -3866,18 +3912,21 @@ function renderRecipes(view) {
 }
 
 function renderSectionControls(recipeData) {
+  const elsewhere = recipesView || packsView; // a section other than the checklist
   for (const id of ["checklist-actions","checklist-checks","checklist-badge","total-count","quick-codes","checklist-edit-tabs"])
-    document.getElementById(id).hidden = recipesView;
-  for (const id of ["recipe-edit-tabs","demo-pack"])
-    document.getElementById(id).hidden = !recipesView;
+    document.getElementById(id).hidden = elsewhere;
+  document.getElementById("recipe-edit-tabs").hidden = !recipesView;
+  document.getElementById("search").hidden = packsView;
+  document.getElementById("edit-button").hidden = packsView;
   // the zip holds the checklist and the recipes together, so in Recipes the buttons name the whole pack
   for (const [id, verb] of [["load-pack","Load"],["export-pack","Export"],["new-pack","New"]])
-    document.getElementById(id).textContent = `${verb} ${recipesView ? "Pack" : "Checklist"}`;
+    document.getElementById(id).textContent = `${verb} ${elsewhere ? "Pack" : "Checklist"}`;
   document.getElementById("recipe-filter-bar").hidden = !recipeData?.byId.size;
   document.getElementById("edit-button").ariaPressed = String(editMode);
   if (recipeData) document.getElementById("recipe-filter-options").innerHTML = renderRecipeFilters(recipeData);
-  document.getElementById("checklist-view").ariaPressed = String(!recipesView);
+  document.getElementById("checklist-view").ariaPressed = String(!elsewhere);
   document.getElementById("recipes-view").ariaPressed = String(recipesView);
+  document.getElementById("packs-view").ariaPressed = String(packsView);
 }
 
 function render() {
@@ -3910,7 +3959,7 @@ function render() {
   stickEditBar();
   document.getElementById("pack-state").textContent = packDirty ? "• edited, not exported" : "";
   const app = document.getElementById("app");
-  app.innerHTML = recipeData ? renderRecipes(recipeData) : (mapView ? renderMap : codesView ? renderCodes : renderChecklist)(readFilters());
+  app.innerHTML = packsView ? renderPacks() : recipeData ? renderRecipes(recipeData) : (mapView ? renderMap : codesView ? renderCodes : renderChecklist)(readFilters());
   if (mindFullscreen(app) && !app.querySelector(".mind-viewport")) exitMindFullscreen(app);
   if (mindView) {
     sizeMind();
