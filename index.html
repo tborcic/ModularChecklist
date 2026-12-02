@@ -286,6 +286,7 @@
     .recipe-filter-bar .ed-field { flex:1 1 9rem; min-width:0; margin:0 }
     .recipe-filter-bar .filter-toggle { flex:0 1 auto }
     .recipe-inventory, .recipe-stations { margin-bottom:.9rem }
+    .ed-row.drop-ready { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px }
     .recipe-inventory.drop-ready { border-color:var(--accent); background:var(--surface-hover) }
     .recipe-inventory summary, .recipe-stations summary { cursor:pointer; font-weight:700 }
     .recipe-inventory summary small, .recipe-stations summary small { color:var(--muted); font-weight:400 }
@@ -363,6 +364,21 @@
     .recipe-slot[draggable=true], .recipe-tile[draggable=true] { cursor:grab }
     .recipe-slot[draggable=true]:active, .recipe-tile[draggable=true]:active { cursor:grabbing }
     .recipe-slot .recipe-icon { width:29px; height:29px }
+    .recipe-subnav { width:max-content }
+    .game-grid, .game-history .recipe-grid { margin:.5rem 0 }
+    .game-cell { color:var(--muted) }
+    .game-cell[disabled] { cursor:default; opacity:1 }
+    .game-green { background:#1f6f3a !important; border-color:#43c066 !important }
+    .game-yellow { background:#8a6a0c !important; border-color:#e6b422 !important }
+    .game-red { background:#7a1f26 !important; border-color:#e5484d !important }
+    .game-legend { display:flex; flex-wrap:wrap; gap:.5rem; font-size:.8rem }
+    .game-legend span { padding:.15rem .5rem; border-radius:6px; border:1px solid }
+    .game-history { list-style:none; margin:0; padding:0; display:grid; gap:.25rem }
+    .game-history li { display:flex; align-items:center; gap:.6rem }
+    .game-try { color:var(--muted); font-size:.8rem; width:1rem; text-align:right }
+    .game-result { font-weight:700 }
+    .game-win { color:#43c066 }
+    .game-lose { color:#e5484d }
     .recipe-slot b { position:absolute; right:1px; bottom:0; font-size:.67rem; text-shadow:0 1px 3px #000; background:var(--bg); border-radius:3px; padding:0 2px }
     .recipe-results { display:grid; gap:.25rem; min-width:100px }
     .recipe-result { display:flex; align-items:center; gap:.25rem; font-size:.75rem }
@@ -561,6 +577,11 @@
     .combo-list[hidden] { display: none; }
     .combo-option { padding: 0.45rem 0.6rem; font-size: 0.9rem; color: var(--text); cursor: pointer; overflow-wrap: anywhere; }
     .combo-option[aria-selected="true"] { color: var(--gold); }
+    .combo-option.with-icon { display: flex; align-items: center; gap: 0.5rem; }
+    .combo-option .recipe-icon, .combo-icon .recipe-icon { width: 24px; height: 24px; font-size: 0.65rem; }
+    .combo-icon { position: absolute; left: 0.45rem; top: 0; bottom: 0; display: flex; align-items: center; pointer-events: none; }
+    .combo-icon .recipe-icon-frame { width: 24px; height: 24px; }
+    .combo.has-icons input[type="text"] { padding-left: 2.4rem; }
     .combo-option.active, .combo-option:hover { background: var(--surface-hover); }
     .combo-none { padding: 0.45rem 0.6rem; font-size: 0.85rem; color: var(--muted); }
     .ed-name { flex: 1; min-width: 8rem; } .ed-name small { color: var(--muted); }
@@ -608,6 +629,10 @@
           </div>
         </details>
       </div>
+      <nav class="section-nav recipe-subnav" id="recipe-subnav" aria-label="Recipes sections" hidden>
+        <button type="button" class="btn-secondary" id="browse-view" aria-pressed="true" onclick="if (gameView) toggleRecipesView()">Browse</button>
+        <button type="button" class="btn-secondary" id="game-view" aria-pressed="false" onclick="toggleGameView()">Guess</button>
+      </nav>
       <button type="button" class="btn-secondary" id="edit-button" aria-pressed="false" title="Turn edit mode on or off" onclick="ed.toggle()">Edit</button>
       <details class="menu" id="pack-menu" ontoggle="fitMenu(this)">
         <summary>Pack ▾</summary>
@@ -729,7 +754,7 @@
 
 <script id="data">
 // Bump this on each release; it is shown next to the title and saved in exports.
-const APP_VERSION = "0.44.1";
+const APP_VERSION = "0.45.4";
 
 // The checklist the page starts with when none is kept in this browser. It is null: the page starts
 // empty, and on a web host opens the example pack file (packs/conkers-bad-fur-day.zip). The tests
@@ -1601,6 +1626,7 @@ let forceShowId = null;
 let jumpFilterSig = null;
 let codesView = false, mapView = false, mindView = false;
 let packsView = false, packList = null, packListState = "";
+let gameView = false, game = null; // the Guess section and its round
 let recipesView = false, recipeSelected = "", recipeSearch = "", recipeCategory = "", cardsSearch = "";
 let recipeFilters = {}, recipeGrids = new Map(), recipeStock = new Map(), recipeStockPicker = false, recipeStockOpen = false;
 let recipeIngredient = "";
@@ -1768,7 +1794,7 @@ function setAllGear(checked) {
 let filtersOpen = false;
 function toggleFilters() { filtersOpen = !filtersOpen; renderFilterBar(); stickEditBar(); }
 function renderFilterBar() {
-  document.getElementById("filter-panel").style.display = filtersOpen && !recipesView && !packsView ? "block" : "none";
+  document.getElementById("filter-panel").style.display = filtersOpen && !recipesView && !packsView && !gameView ? "block" : "none";
   const f = readFilters();
   const active = [f.type, f.area, f.status].filter(v => v !== "all").length;
   const button = document.getElementById("filters-btn");
@@ -2220,6 +2246,7 @@ function usePack(pack, sameGame = false, before = currentPack) {
   loadState();
   if (!sameGame) {
     setRecipesView(false);
+    game = null;
     recipeSelected = recipeSearch = recipeCategory = recipeIngredient = cardsSearch = "";
     recipeFilters = {};
     recipeGrids.clear();
@@ -2384,7 +2411,7 @@ function toggleInvGroup(name) {
 function renderInventory() {
   // an edit form takes the page, so the panel waits until you are back at the cards
   const formOpen = typeof draft !== "undefined" && Boolean(draft);
-  document.getElementById("inventory-panel").style.display = panelShown() && !formOpen && !recipesView && !packsView ? "block" : "none";
+  document.getElementById("inventory-panel").style.display = panelShown() && !formOpen && !recipesView && !packsView && !gameView ? "block" : "none";
   document.getElementById("owned-summary").textContent = `${ownedGearSet.size} / ${GEAR_ITEMS.length} on hand`;
   const query = document.getElementById("inv-search").value.trim().toLowerCase();
   const groups = Object.create(null);
@@ -3234,6 +3261,7 @@ function restoreMindPan(pan) {
 }
 function setRecipesView(next) {
   packsView = false; // leaving or entering Recipes, or going back to the cards, closes Packs
+  gameView = false;
   if (next === recipesView) return;
   const search = document.getElementById("search");
   if (next) { cardsSearch = search.value; search.value = recipeSearch; }
@@ -3307,7 +3335,6 @@ function reconcileRecipeFilters(pack, before) {
 function setRecipeFilter(key,value) {
   recipeFilters[key] = value;
   if (key === "craftable" && value && !recipeStock.size) recipeStockOpen = true;
-  recipeSelected = "";
   render();
   const input = document.getElementById(key === "craftable" ? "recipe-craftable" : "recipe-filter-"+key+"-box");
   input?.focus?.({preventScroll:true});
@@ -3342,7 +3369,6 @@ function placeRecipeIngredient(station,index,id,origin) {
   }
   if (id) placed.set(index,id); else placed.delete(index);
   if (placed.size) recipeGrids.set(station,placed); else recipeGrids.delete(station);
-  recipeSelected = "";
   render();
   focusRecipeGridSlot(station,index);
 }
@@ -3365,7 +3391,6 @@ function clearRecipeSlot(event,slot) {
 }
 function clearRecipeGrid(station) {
   recipeGrids.delete(station);
-  recipeSelected = "";
   render();
   focusRecipeGridSlot(station,0);
 }
@@ -3448,14 +3473,12 @@ function setRecipeStock(id,qty,inline = false) {
     input?.previousElementSibling?.setAttribute("aria-disabled",String(qty === 1));
     input?.nextElementSibling?.setAttribute("aria-disabled",String(qty === RECIPE_STOCK_MAX));
     if (recipeFilters.craftable) {
-      recipeSelected = "";
       const view = recipeViewData(readFilters().query);
       document.getElementById("recipe-filter-options").innerHTML = renderRecipeFilters(view);
       document.getElementById("recipe-matches").innerHTML = renderRecipeResults(view);
     }
     return;
   }
-  if (recipeFilters.craftable) recipeSelected = "";
   recipeStockPicker = false;
   render();
   document.getElementById(qty ? "recipe-stock-"+id : "recipe-stock-add")?.focus?.({preventScroll:true});
@@ -3645,25 +3668,25 @@ function recipeViewData(query) {
   const expandGroups = Boolean(query || recipeCategory || recipeFilters.area || recipeFilters.availability || hasRecipeFilter);
   return {byId,stations,matching,matchedRecipes,options,ingredientPairs,recipeFiltered:hasRecipeFilter,expandGroups};
 }
-function recipeSelect(id,label,pairs,value,action,manual = false) {
+function recipeSelect(id,label,pairs,value,action,manual = false,icons = false) {
   const text = pairs.find(([key]) => key === value)?.[1] || "";
-  return `<div class="combo"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off"
-    aria-label="${label}" id="${id}-box" data-select="${id}" value="${escHtml(text)}" ${manual ? 'data-manual="true" placeholder="Type an item name…"' : ""}
+  return `<div class="combo${icons ? " has-icons" : ""}"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off"
+    aria-label="${label}" id="${id}-box" data-select="${id}" value="${escHtml(text)}" ${manual ? 'data-manual="true" placeholder="Type an item name…"' : ""} ${icons ? 'data-icons="true"' : ""}
     onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event,this)" onblur="combo.leave(this)" />
-    <div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div></div>
+    <div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div>${icons ? `<span class="combo-icon" aria-hidden="true">${combo.iconOf(value)}</span>` : ""}</div>
     <select hidden id="${id}" onchange="${action}">${recipeOptionHtml(pairs,value)}
       </select>`;
 }
 function renderRecipeFilters({options}) {
   // with no areas in the pack there is nothing to pick, so the box is left out
   return RECIPE_FILTER_FIELDS.filter(([key]) => key !== "area" || options.area.length > 2).map(([key,label]) => `<div class="ed-field"><span>${label}</span>
-    ${recipeSelect("recipe-filter-"+key,label,options[key],recipeFilters[key] || "",`setRecipeFilter('${key}',this.value)`)}</div>`).join("")+
+    ${recipeSelect("recipe-filter-"+key,label,options[key],recipeFilters[key] || "",`setRecipeFilter('${key}',this.value)`,false,key === "ingredient")}</div>`).join("")+
     `<label class="filter-toggle" title="Show only what you can make with the ingredients in My Ingredients, one recipe at a time"><input id="recipe-craftable" type="checkbox" ${recipeFilters.craftable ? "checked" : ""}
       onchange="setRecipeFilter('craftable',this.checked)"><span>Craftable</span></label>`;
 }
 function renderRecipeStockPicker({ingredientPairs}) {
   return `<div class="recipe-picker">${recipeSelect("recipe-picker","Add an item to inventory",
-    [["",""],...ingredientPairs],"","if (this.value) addRecipeStock(this.value)",true)}
+    [["",""],...ingredientPairs],"","if (this.value) addRecipeStock(this.value)",true,true)}
     <button class="btn-secondary" type="button" onclick="closeRecipeStockPicker()">Cancel</button></div>`;
 }
 function renderRecipeInventory(view) {
@@ -3704,7 +3727,7 @@ function renderRecipeGrids(view) {
       const title = selected ? `${label}. Place ${selected.name}` : label;
       return `<button class="recipe-slot" type="button" data-recipe-grid-slot data-station="${escHtml(key)}" data-index="${index}"
         ${item ? RECIPE_DRAG_SOURCE : ""}
-        aria-label="${escHtml(title)}" title="${escHtml(title)}"
+        aria-label="${escHtml(title)}" ${item ? `title="${escHtml(item.name)}"` : ""}
         onclick="placeSelectedRecipeIngredient(this)" ondragover="allowRecipeDrop(event)"
         ondrop="dropRecipeIngredient(event,this)" oncontextmenu="clearRecipeSlot(event,this)"
         onkeydown="if(event.key==='Delete'||event.key==='Backspace') clearRecipeSlot(event,this)">
@@ -3867,7 +3890,7 @@ function recipeSlot(stack, byId, position = "") {
   if (!stack) return '<span class="recipe-slot" aria-hidden="true"></span>';
   const item = byId.get(stack.item);
   const label = `${position}${item.name}, quantity ${stack.qty}`;
-  return `<button type="button" class="recipe-slot" data-item="${item.id}" title="${escHtml(label)}" aria-label="${escHtml(label)}"
+  return `<button type="button" class="recipe-slot" data-item="${item.id}" title="${escHtml(item.name)}" aria-label="${escHtml(label)}"
     ${RECIPE_DRAG_SOURCE} onclick="selectRecipeItem(this.dataset.item,this)">${recipeIcon(item)}${stack.qty > 1 ? `<b aria-hidden="true">${stack.qty}</b>` : ""}</button>`;
 }
 function recipeEntry(recipe, byId, active) {
@@ -3919,13 +3942,175 @@ function renderRecipes(view) {
       : `<div class="recipe-panel"><p>This checklist has no recipe items yet. ${editMode ? "Use the <strong>Catalog</strong> tab" : "Press <strong>Edit</strong>, then the <strong>Catalog</strong> tab,"} to add one.</p></div>`}</div>`;
 }
 
+// ---- Guess: work out how to make an item in a few tries
+// Fill the grid and press Guess. Green: right item, right place. Yellow: the recipe uses it, but
+// somewhere else. Red: the recipe does not use it. Several recipes can make the same item at a
+// station, so a guess counts against the one it matches best.
+const GAME_TRIES = 6, GAME_ITEMS_MAX = 80;
+const GAME_MARKS = { green: ["✓", "right item, right place"], yellow: ["~", "used by the recipe, but in another place"], red: ["✗", "not used by the recipe"] };
+const gameRecipes = () => currentPack.recipes.filter(recipe => recipe.kind !== "special" && recipe.slots.some(Boolean) && recipe.outputs.length);
+function newGame() {
+  const all = gameRecipes();
+  if (!all.length) return game = null;
+  const others = all.filter(recipe => recipe.outputs[0].item !== game?.item);
+  const pool = others.length ? others : all;
+  const answer = pool[Math.floor(Math.random()*pool.length)];
+  const same = recipe => recipe.outputs[0].item === answer.outputs[0].item && recipe.station.toLowerCase() === answer.station.toLowerCase() &&
+    recipe.cols === answer.cols && recipe.rows === answer.rows && recipe.kind === answer.kind;
+  // what can be put in the grid: whatever any recipe uses, so the picker gives nothing away
+  const used = new Set(all.flatMap(recipe => recipe.slots.flatMap(slot => slot ? [slot.item,...(slot.alternatives || [])] : [])));
+  const names = new Map(currentPack.catalog.map(item => [item.id,item.name]));
+  game = { item: answer.outputs[0].item, station: answer.station, cols: answer.cols, rows: answer.rows, kind: answer.kind || "grid",
+    candidates: all.filter(same), pool: [...used].filter(id => names.has(id)).sort((a,b) => names.get(a).localeCompare(names.get(b),undefined,{numeric:true})),
+    cells: Array(answer.cols*answer.rows).fill(""), marks: Array(answer.cols*answer.rows).fill(""), guesses: [], selected: "", search: "", over: false, won: false };
+}
+// marks for one guess against one recipe: "" for an empty cell
+function gameMarks(cells, recipe) {
+  const marks = cells.map(id => id ? "red" : ""), taken = new Set();
+  const free = id => recipe.slots.findIndex((slot,j) => slot && !taken.has(j) && recipeStackHas(slot,id));
+  if (recipe.kind !== "unordered") cells.forEach((id,i) => {
+    if (id && recipe.slots[i] && recipeStackHas(recipe.slots[i],id)) { taken.add(i); marks[i] = "green"; }
+  });
+  cells.forEach((id,i) => {
+    if (!id || marks[i] === "green") return;
+    const j = free(id);
+    if (j < 0) return;
+    taken.add(j);
+    marks[i] = recipe.kind === "unordered" ? "green" : "yellow";
+  });
+  return marks;
+}
+function gameMirror(cells, cols) {
+  return cells.map((_,i) => cells[Math.floor(i/cols)*cols + cols-1 - i%cols]);
+}
+const gameSolved = (marks, recipe) => marks.every(mark => mark === "" || mark === "green") && marks.filter(Boolean).length === recipe.slots.filter(Boolean).length;
+function gameJudge(cells) {
+  let best = null;
+  for (const recipe of game.candidates) {
+    const marks = gameMarks(cells,recipe);
+    const mirrored = recipe.kind === "shaped" && recipe.cols > 1 ? gameMarks(gameMirror(cells,recipe.cols),recipe) : null;
+    const solved = gameSolved(marks,recipe) || Boolean(mirrored && gameSolved(mirrored,recipe));
+    const score = marks.filter(mark => mark === "green").length*2 + marks.filter(mark => mark === "yellow").length;
+    if (!best || solved && !best.solved || solved === best.solved && score > best.score) best = { marks, solved, score };
+  }
+  return best;
+}
+function startGame() {
+  newGame();
+  render();
+}
+function toggleGameView() {
+  if (gameView) return;
+  if (typeof draft !== "undefined" && draft) {
+    if (!ed.mayLeave()) return;
+    ed.discard();
+  }
+  setRecipesView(false);
+  mindView = mapView = codesView = false;
+  gameView = true;
+  if (!game || !currentPack.catalog.some(item => item.id === game.item)) newGame();
+  render();
+  window.scrollTo(0,0);
+}
+function selectGameItem(id) {
+  if (!game || game.over || !game.pool.includes(id)) return;
+  game.selected = game.selected === id ? "" : id;
+  render();
+}
+function setGameSlot(index, id) {
+  if (!game || game.over || !Number.isInteger(index) || index < 0 || index >= game.cells.length || (id && !game.pool.includes(id))) return;
+  game.cells[index] = id;
+  game.marks[index] = "";
+  render();
+  document.getElementById("game-slot-"+index)?.focus?.({preventScroll:true});
+}
+function placeGameItem(index) {
+  if (game?.selected && game.cells[index] !== game.selected) setGameSlot(index,game.selected);
+}
+function clearGameSlot(event, index) {
+  if (!game || !game.cells[index]) return;
+  event.preventDefault();
+  setGameSlot(index,"");
+}
+function dropGameSlot(event, index) {
+  const id = event.dataTransfer.getData(RECIPE_DRAG);
+  if (!id) return;
+  event.preventDefault();
+  setGameSlot(index,id);
+}
+function clearGameGrid() {
+  if (!game || game.over) return;
+  game.cells.fill("");
+  game.marks.fill("");
+  render();
+}
+function onGameSearch(value) {
+  if (!game) return;
+  game.search = value;
+  document.getElementById("game-items").innerHTML = gameItemTiles();
+}
+function submitGuess() {
+  if (!game || game.over || !game.cells.some(Boolean)) return;
+  const verdict = gameJudge(game.cells);
+  game.marks = verdict.marks;
+  game.guesses.push({ cells: [...game.cells], marks: verdict.marks });
+  game.won = verdict.solved;
+  game.over = game.won || game.guesses.length >= GAME_TRIES;
+  game.selected = game.over ? "" : game.selected;
+  render();
+}
+function gameCell(id, mark, attributes = "") {
+  const item = id && currentPack.catalog.find(entry => entry.id === id);
+  const [glyph, meaning] = GAME_MARKS[mark] || ["", ""];
+  const label = item ? `${item.name}${mark ? ": " + meaning : ""}` : "Empty";
+  return `<button type="button" class="recipe-slot game-cell${mark ? " game-" + mark : ""}" ${item ? `title="${escHtml(item.name)}"` : ""} aria-label="${escHtml(label)}" ${attributes}>${item ? recipeIcon(item) : ""}${glyph ? `<b aria-hidden="true">${glyph}</b>` : ""}</button>`;
+}
+function gameItemTiles() {
+  const words = game.search.toLowerCase().split(/\s+/).filter(Boolean);
+  const byId = new Map(currentPack.catalog.map(item => [item.id,item]));
+  const found = game.pool.map(id => byId.get(id)).filter(item => words.every(word => item.name.toLowerCase().includes(word)));
+  const tiles = found.slice(0,GAME_ITEMS_MAX).map(item => `<button type="button" class="recipe-tile" data-item="${item.id}" aria-pressed="${item.id === game.selected}"
+    onclick="selectGameItem(this.dataset.item)" ${RECIPE_DRAG_SOURCE}>${recipeIcon(item)}<span>${escHtml(item.name)}</span></button>`).join("");
+  return `<div class="recipe-tiles">${tiles}</div>` + (found.length > GAME_ITEMS_MAX ? `<p class="ed-hint">Showing ${GAME_ITEMS_MAX} of ${found.length}: type to narrow the list.</p>` :
+    found.length ? "" : "<p>No items match.</p>");
+}
+function renderGame() {
+  if (!game) return `<div class="recipe-content"><div class="recipe-panel"><p>This pack has no recipes to guess yet.</p></div></div>`;
+  const byId = new Map(currentPack.catalog.map(item => [item.id,item]));
+  const target = byId.get(game.item);
+  const left = GAME_TRIES - game.guesses.length;
+  const slots = game.cells.map((id,i) => gameCell(id,game.marks[i],`id="game-slot-${i}" data-game-slot="${i}" onclick="placeGameItem(${i})" oncontextmenu="clearGameSlot(event,${i})"
+    onkeydown="if (event.key==='Delete'||event.key==='Backspace') clearGameSlot(event,${i})" ondragover="allowRecipeDrop(event,true)" ondrop="dropGameSlot(event,${i})"
+    ${game.over ? "disabled" : ""}`)).join("");
+  const history = game.guesses.map((guess,n) => `<li><span class="game-try">${n+1}</span><div class="recipe-grid" style="--cols:${game.cols}" role="group" aria-label="Try ${n+1}">${
+    guess.cells.map((id,i) => gameCell(id,guess.marks[i],"disabled")).join("")}</div></li>`).join("");
+  const status = game.won ? `<p class="game-result game-win" role="status">Crafted it in ${game.guesses.length} ${game.guesses.length === 1 ? "try" : "tries"}!</p>`
+    : game.over ? `<p class="game-result game-lose" role="status">Out of tries. This is how it is made:</p>${game.candidates.map(recipe => recipeEntry(recipe,byId,game.item)).join("")}` : "";
+  const station = game.station || "No station specified";
+  return `<div class="recipe-content game"><section class="recipe-panel game-head">
+      <h2>Guess the Recipe</h2>
+      <div class="recipe-result">${recipeIcon(target)}<span>How do you make <strong>${escHtml(target.name)}</strong>?</span></div>
+      <p class="ed-hint">Made at ${escHtml(station)}, in a grid of ${game.cols} × ${game.rows}${game.kind === "unordered" ? ", in any order" : ""}. Pick an item on the left, click a slot to place it, then press Guess.</p>
+      <p class="game-legend"><span class="game-green">✓ Right place</span><span class="game-yellow">~ Wrong place</span><span class="game-red">✗ Not used</span></p>
+    </section>
+    <div class="recipe-browser"><section class="recipe-panel recipe-catalog" aria-label="Items">
+      <label class="ed-field"><span>Find an item</span><input type="search" id="game-search" aria-label="Find an item" placeholder="Search items..." value="${escHtml(game.search)}" oninput="onGameSearch(this.value)"></label>
+      <div id="game-items">${gameItemTiles()}</div></section>
+      <section class="recipe-panel game-board"><div class="recipe-grid game-grid" style="--cols:${game.cols}" role="group" aria-label="Your guess, ${game.cols} columns by ${game.rows} rows">${slots}</div>
+        <p class="recipe-match-count" role="status">${game.over ? "Game over" : `${left} ${left === 1 ? "try" : "tries"} left`}</p>
+        <div class="ed-actions"><button type="button" class="btn-secondary" onclick="submitGuess()" ${game.over || !game.cells.some(Boolean) ? "disabled" : ""}>Guess</button>
+          <button type="button" class="btn-secondary" onclick="clearGameGrid()" ${game.over ? "disabled" : ""}>Clear Grid</button>
+          <button type="button" class="btn-secondary" onclick="startGame()">${game.over ? "Play Again" : "New Item"}</button></div>
+        ${status}${history ? `<h4>Your tries</h4><ol class="game-history">${history}</ol>` : ""}</section></div></div>`;
+}
+
 function renderSectionControls(recipeData) {
-  const elsewhere = recipesView || packsView; // a section other than the checklist
+  const elsewhere = recipesView || packsView || gameView; // a section other than the checklist
   for (const id of ["checklist-actions","checklist-checks","checklist-badge","total-count","quick-codes","checklist-edit-tabs"])
     document.getElementById(id).hidden = elsewhere;
   document.getElementById("recipe-edit-tabs").hidden = !recipesView;
-  document.getElementById("search").hidden = packsView;
-  document.getElementById("edit-button").hidden = packsView;
+  document.getElementById("search").hidden = packsView || gameView;
+  document.getElementById("edit-button").hidden = packsView || gameView;
   // the zip holds the checklist and the recipes together, so in Recipes the buttons name the whole pack
   for (const [id, verb] of [["load-pack","Load"],["export-pack","Export"],["new-pack","New"]])
     document.getElementById(id).textContent = `${verb} ${elsewhere ? "Pack" : "Checklist"}`;
@@ -3933,7 +4118,11 @@ function renderSectionControls(recipeData) {
   document.getElementById("edit-button").ariaPressed = String(editMode);
   if (recipeData) document.getElementById("recipe-filter-options").innerHTML = renderRecipeFilters(recipeData);
   document.getElementById("checklist-view").ariaPressed = String(!elsewhere);
-  document.getElementById("recipes-view").ariaPressed = String(recipesView);
+  // Recipes has two parts beside the Edit button: the catalog to browse, and the Guess game
+  document.getElementById("recipe-subnav").hidden = !(recipesView || gameView) || !gameRecipes().length;
+  document.getElementById("browse-view").ariaPressed = String(!gameView);
+  document.getElementById("game-view").ariaPressed = String(gameView);
+  document.getElementById("recipes-view").ariaPressed = String(recipesView || gameView); // Guess is part of Recipes
   document.getElementById("packs-view").ariaPressed = String(packsView);
 }
 
@@ -3967,7 +4156,7 @@ function render() {
   stickEditBar();
   document.getElementById("pack-state").textContent = packDirty ? "• edited, not exported" : "";
   const app = document.getElementById("app");
-  app.innerHTML = packsView ? renderPacks() : recipeData ? renderRecipes(recipeData) : (mapView ? renderMap : codesView ? renderCodes : renderChecklist)(readFilters());
+  app.innerHTML = packsView ? renderPacks() : gameView ? renderGame() : recipeData ? renderRecipes(recipeData) : (mapView ? renderMap : codesView ? renderCodes : renderChecklist)(readFilters());
   if (mindFullscreen(app) && !app.querySelector(".mind-viewport")) exitMindFullscreen(app);
   if (mindView) {
     sizeMind();
@@ -4556,13 +4745,24 @@ ed.pick = function (key) {
 let combos = []; // the boxes of the form now drawn
 const combo = {
   // pairs are [value, text]
-  html(label, pairs, value, { path = "", free = false, disabled = false, title = "", apply, manual = false, seed = "" }) {
+  html(label, pairs, value, { path = "", free = false, disabled = false, title = "", apply, manual = false, seed = "", icons = false }) {
     // manual: only a click or Enter takes a choice, never just leaving the box
-    const n = combos.push({ pairs, value, path, free, apply, manual, seed, shown: [], active: -1 }) - 1;
+    // icons: the values are catalog item ids, and each choice shows that item's icon
+    const n = combos.push({ pairs, value, path, free, apply, manual, seed, icons, shown: [], active: -1 }) - 1;
     const text = combo.text(combos[n]);
-    const box = `<div class="combo"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="${escHtml(label)}" value="${escHtml(text)}" data-combo="${n}" data-path="${path}" ${disabled ? "disabled" : ""} ${title ? `title="${escHtml(title)}"` : ""}
-      onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event, this)" onblur="combo.leave(this)" /><div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div></div>`;
+    const box = `<div class="combo${icons ? " has-icons" : ""}"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="${escHtml(label)}" value="${escHtml(text)}" data-combo="${n}" data-path="${path}" ${disabled ? "disabled" : ""} ${title ? `title="${escHtml(title)}"` : ""}
+      onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event, this)" onblur="combo.leave(this)" /><div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div>${icons ? `<span class="combo-icon" aria-hidden="true">${combo.iconOf(value)}</span>` : ""}</div>`;
     return box;
+  },
+  // the icon of a catalog item, or nothing for "no item"
+  iconOf(id) {
+    const item = id && currentPack.catalog.find(entry => entry.id === id);
+    return item ? recipeIcon(item) : "";
+  },
+  // keeps the icon beside the box in step with the choice
+  syncIcon(input, box) {
+    const mark = box.icons && input.parentElement?.querySelector?.(".combo-icon");
+    if (mark) mark.innerHTML = combo.iconOf(box.value);
   },
   field(label, pairs, value, options) {
     return `<div class="ed-field"><span>${label}</span>${combo.html(label, pairs, value, options)}</div>`;
@@ -4578,10 +4778,10 @@ const combo = {
   },
   of: input => input.dataset.select ? input.box : combos[Number(input.dataset.combo)],
   // A filter box stands in for a hidden <select>, which still holds the value
-  forSelect(select,manual) {
+  forSelect(select,manual,icons = false) {
     return {
       pairs: [...select.options].filter(o => !manual || o.value).map(o => [o.value, o.text]),
-      value: select.value, free: false, manual, shown: [], active: -1,
+      value: select.value, free: false, manual, icons, shown: [], active: -1,
       apply(value) {
         if (select.value === value) return;
         select.value = value;
@@ -4592,7 +4792,7 @@ const combo = {
   draw(input) {
     const box = combo.of(input), list = input.nextElementSibling;
     list.innerHTML = box.shown.map(([v, text], n) =>
-      `<div class="combo-option${n === box.active ? " active" : ""}" role="option" aria-selected="${v === box.value}" onclick="combo.choose(this.parentElement.previousElementSibling, ${n})">${escHtml(text)}</div>`).join("") ||
+      `<div class="combo-option${n === box.active ? " active" : ""}${box.icons ? " with-icon" : ""}" role="option" aria-selected="${v === box.value}" onclick="combo.choose(this.parentElement.previousElementSibling, ${n})">${box.icons ? `${combo.iconOf(v)}<span>${escHtml(text)}</span>` : escHtml(text)}</div>`).join("") ||
       `<div class="combo-none">${box.free ? "New: it is used as typed" : "Nothing matches"}</div>`;
     list.hidden = false;
     input.setAttribute("aria-expanded", "true");
@@ -4601,7 +4801,7 @@ const combo = {
   },
   open(input) {
     if (input.disabled || !input.nextElementSibling.hidden) return;
-    if (input.dataset.select) input.box = combo.forSelect(document.getElementById(input.dataset.select),input.dataset.manual === "true");
+    if (input.dataset.select) input.box = combo.forSelect(document.getElementById(input.dataset.select),input.dataset.manual === "true",input.dataset.icons === "true");
     const box = combo.of(input);
     box.shown = box.pairs; // everything, whatever is in the box now
     box.active = box.pairs.findIndex(([v]) => v === box.value);
@@ -4635,6 +4835,7 @@ const combo = {
     combo.set(box, box.shown[n][0]);
     box.typed = false;
     input.value = combo.text(box);
+    combo.syncIcon(input, box);
     combo.close(input);
   },
   key(event, input) {
@@ -4670,6 +4871,7 @@ const combo = {
     }
     box.typed = false;
     input.value = combo.text(box);
+    combo.syncIcon(input, box);
     combo.close(input);
   }
 };
@@ -4965,6 +5167,19 @@ function dropEditorSlot(event, index) {
   ed.draw();
   document.getElementById("recipe-editor-slot-"+index)?.focus?.();
 }
+// an item dropped on a result row (from the catalog, the grid or another slot) becomes that result
+function dropEditorResult(event, index) {
+  event.currentTarget?.classList?.remove("drop-ready");
+  const id = event.dataTransfer.getData(RECIPE_DRAG);
+  if (!id) return;
+  event.preventDefault();
+  if (!draft || draft.kind !== "recipe" || !currentPack.catalog.some(item => item.id === id) || !draft.data.outputs[index]) return;
+  const panel = () => document.querySelector && document.querySelector(".ed-catalog");
+  const scrolled = panel() ? panel().scrollTop : 0;
+  ed.set(`outputs.${index}.item`, id);
+  ed.draw();
+  if (panel()) panel().scrollTop = scrolled;
+}
 // right click or Delete on a filled slot empties it
 function clearEditorSlot(event, index) {
   if (!draft || draft.kind !== "recipe" || !draft.data.slots[index]?.item) return;
@@ -4991,15 +5206,16 @@ function dropEditorRemoval(event) {
 function editorRecipeSlot(d, index) {
   const item = currentPack.catalog.find(item => item.id === d.slots[index].item);
   const label = `Slot ${Math.floor(index/d.cols)+1}, ${index%d.cols+1}: ${item?.name || "empty"}`;
-  return {label, content:item ? recipeIcon(item) : '<span aria-hidden="true">+</span>'};
+  return {label, name:item?.name || "", content:item ? recipeIcon(item) : '<span aria-hidden="true">+</span>'};
 }
 function editRecipeSlot(index, value) {
   ed.set(`slots.${index}.item`,value);
   const button = document.getElementById("recipe-editor-slot-"+index);
   if (button) {
-    const {label,content} = editorRecipeSlot(draft.data,index);
+    const {label,name,content} = editorRecipeSlot(draft.data,index);
     button.innerHTML = content;
-    button.title = button.ariaLabel = label;
+    button.title = name;
+    button.ariaLabel = label;
   }
 }
 function recipeQuantity(path, value) {
@@ -5074,15 +5290,17 @@ const FORMS = {
       edButton("Add catalog item","openRecipeEditor('catalog')");
     const pairs = recipeItemPairs(), index = draft.slot || 0;
     const cell = (_,i) => {
-      const {label,content} = editorRecipeSlot(d,i);
+      const {label,name,content} = editorRecipeSlot(d,i);
       return `<button type="button" class="recipe-slot" id="recipe-editor-slot-${i}" aria-pressed="${index===i}"
-        aria-label="${escHtml(label)}" title="${escHtml(label)}" onclick="chooseRecipeSlot(${i})"
+        aria-label="${escHtml(label)}" title="${escHtml(name)}" onclick="chooseRecipeSlot(${i})"
         data-editor-slot="${i}" ${d.slots[i].item ? 'draggable="true" ondragstart="startRecipeDrag(event,this)"' : ""}
         oncontextmenu="clearEditorSlot(event,${i})" onkeydown="if(event.key==='Delete'||event.key==='Backspace') clearEditorSlot(event,${i})"
         ondragover="allowRecipeDrop(event)" ondrop="dropEditorSlot(event,${i})">${content}</button>`;
     };
-    const outputs = d.outputs.map((entry,i) => `<div class="ed-row">
-      ${combo.field(`Result ${i+1}`,pairs,entry.item,{path:`outputs.${i}.item`})}
+    const outputs = d.outputs.map((entry,i) => `<div class="ed-row" data-editor-result="${i}"
+      ondragover="if (allowRecipeDrop(event,true)) this.classList.add('drop-ready')"
+      ondragleave="if (!this.contains(event.relatedTarget)) this.classList.remove('drop-ready')" ondrop="dropEditorResult(event,${i})">
+      ${combo.field(`Result ${i+1}`,pairs,entry.item,{path:`outputs.${i}.item`,icons:true})}
       <div class="recipe-dims">${recipeQuantity(`outputs.${i}.qty`,entry.qty)}</div>
       ${clearRecipeAlternatives(`outputs.${i}`,entry)}
       ${d.outputs.length > 1 ? edButton("Remove",`ed.remove('outputs',${i})`) : ""}</div>`).join("");
@@ -5093,7 +5311,7 @@ const FORMS = {
       ${edField("Recipe note (optional)","note",d.note,'maxlength="5000"')}
       <fieldset><legend>Ingredient grid</legend>${recipeDimensions(d)}
         <div class="recipe-editor-grid">${recipeGrid(d,cell)}</div>
-        <div class="ed-row">${combo.field("Ingredient in selected slot",pairs,d.slots[index].item,{apply:value=>editRecipeSlot(index,value)})}
+        <div class="ed-row">${combo.field("Ingredient in selected slot",pairs,d.slots[index].item,{apply:value=>editRecipeSlot(index,value),icons:true})}
           <div class="recipe-dims">${recipeQuantity(`slots.${index}.qty`,d.slots[index].qty)}</div>
           ${clearRecipeAlternatives(`slots.${index}`,d.slots[index])}</div></fieldset>
       <fieldset><legend>Results</legend>${outputs}
@@ -5185,7 +5403,7 @@ const FORMS = {
           ${d.icon || d.item ? edButton("Remove icon", "ed.set('icon','');ed.set('item','');ed.draw()") : ""}</div>
         ${currentPack.catalog.some(item => item.icon) ? combo.field("Icon from the catalog", currentPack.catalog.filter(item => item.icon)
           .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map(item => [item.id, `${item.name} · ${item.category}`]), d.item,
-          { manual: true, seed: () => draft.data.name, apply: pickStationIcon }) : ""}
+          { manual: true, icons: true, seed: () => draft.data.name, apply: pickStationIcon }) : ""}
         <p class="ed-hint">The biggest grid a recipe made here can use. A recipe may use less of it.</p>
         <div class="ed-actions">${edButton(d.editing ? "Save station" : "Add station", "ed.save()")}${d.editing ? edButton("Cancel", "ed.pick(null)") : ""}</div>
       </fieldset>

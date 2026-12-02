@@ -1056,7 +1056,12 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   assert.match(el("recipe-filter-options").innerHTML,/Stick · Materials \(1\)/,"ingredient counts reflect the station filter");
   call("setRecipeFilter('station','')");
   call("setRecipeFilter('ingredient','')");
+  call("selectRecipeItem('item-2')");
   call("placeRecipeIngredient('crafting table',7,'item-3')");
+  assert.equal(call("recipeSelected"),"item-2","placing an ingredient leaves the right side on the item chosen on the left");
+  call("setRecipeFilter('kind','shaped'); setRecipeFilter('kind','')");
+  assert.equal(call("recipeSelected"),"item-2","and so does changing a filter");
+  call("selectRecipeItem('item-5')");
   assert.deepStrictEqual(recipeTiles(),["item-5"],"the bottom center of a crafting table accepts the pickaxe handle");
   assert.match(stationTitle("Crafting table"),/aria-label="Clear Crafting table grid"[^>]+>×<\/button>/);
   call("placeRecipeIngredient('crafting table',6,'item-3')");
@@ -1364,6 +1369,55 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
     call("returnToCards()");
     use(demo);
   }
+  // the Guess game: green right place, yellow wrong place, red not used
+  {
+    use(demo);
+    call("returnToCards()");
+    call("globalThis.__random = Math.random");
+    call("Math.random = () => 0.99"); // the last recipe: the pickaxe
+    call("toggleGameView()");
+    const g = () => plain(call("game"));
+    assert.deepStrictEqual([call("gameView"),g().item,g().cols,g().rows,el("search").hidden,el("edit-button").hidden,el("recipes-view").ariaPressed],[true,"item-5",3,3,true,true,"true"],
+      "Guess opens a round for one item, and puts the checklist controls away");
+    assert(app().includes("Wooden Pickaxe") && app().includes("grid of 3 × 3") && !app().includes('class="recipe-slot" data-item'), "it names the item and the station's grid, not the answer");
+    assert.deepStrictEqual(g().pool,["item-1","item-2","item-3"],"only what some recipe uses can be placed");
+    call("selectGameItem")("item-5");
+    assert.equal(g().selected,"","an item no recipe uses cannot be picked");
+    call("selectGameItem")("item-3"); call("placeGameItem")(0);
+    call("setGameSlot")(1,"item-2"); call("setGameSlot")(2,"item-1");
+    call("submitGuess")();
+    assert.deepStrictEqual(g().guesses[0].marks.slice(0,3),["yellow","green","red"],"the stick is in the recipe but not there; the plank is right; the log is not used");
+    assert(/game-yellow/.test(app()) && /game-green/.test(app()) && /game-red/.test(app()), "the grid lights up");
+    call("setGameSlot")(0,"");
+    assert.equal(g().marks[0],"","changing a slot clears its light");
+    call("clearGameSlot")({preventDefault() {}},1);
+    assert.equal(g().cells[1],"","right click empties a slot");
+    call("clearGameGrid")();
+    for (const [i,id] of [[0,"item-2"],[1,"item-2"],[2,"item-2"],[4,"item-3"],[7,"item-3"]]) call("setGameSlot")(i,id);
+    call("submitGuess")();
+    assert.deepStrictEqual([g().won,g().over,g().guesses.length],[true,true,2],"the right grid wins");
+    assert(app().includes("Crafted it in 2 tries"));
+    call("setGameSlot")(3,"item-2");
+    assert.equal(g().cells[3],"","a finished round cannot be changed");
+    call("startGame()");
+    assert.deepStrictEqual([g().over,g().guesses.length],[false,0],"New Item starts again");
+    for (let n = 0; n < 6; n++) { call("setGameSlot")(0,"item-1"); call("submitGuess")(); }
+    assert.deepStrictEqual([g().over,g().won,g().guesses.length],[true,false,6],"six wrong guesses end the round");
+    assert(app().includes("Out of tries") && app().includes("recipe-entry"), "and the recipe is shown");
+    // an item two recipes can make: either one wins
+    call("Math.random = () => 0");
+    call("startGame()");
+    assert.equal(g().item,"item-2");
+    call("setGameSlot")(0,"item-1"); call("submitGuess")();
+    assert.equal(g().won,true,"a one-slot recipe is solved by its one item");
+    assert.deepStrictEqual([el("recipe-subnav").hidden,el("game-view").ariaPressed,el("browse-view").ariaPressed],[false,"true","false"],"Guess is a tab of Recipes, beside the Edit button");
+    call("toggleRecipesView()");
+    assert.deepStrictEqual([call("gameView"),call("recipesView"),el("search").hidden],[false,true,false],"Browse goes back to the catalog");
+    assert.deepStrictEqual([el("recipe-subnav").hidden,el("browse-view").ariaPressed],[false,"true"],"the tabs stay in Browse");
+    call("toggleGameView()"); call("returnToCards()");
+    assert.deepStrictEqual([call("gameView"),el("search").hidden],[false,false],"back to the checklist");
+    call("Math.random = globalThis.__random");
+  }
   // saving a recipe that widens a station keeps the ingredients you placed in the same cells
   use(demo);
   call("toggleRecipesView()");
@@ -1440,6 +1494,19 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   assert.equal(draftData().slots[4].item,"item-2","an unknown item changes nothing");
   call("dropEditorSlot")({dataTransfer:{getData:type => type === "application/x-checklist-catalog-item" ? "item-5" : ""},preventDefault() {}},1);
   assert.equal(draftData().slots[1].item,"item-5","dragging an item onto a slot places it");
+  call("dropEditorResult")({ preventDefault() {},dataTransfer:{getData:type => type === "application/x-checklist-catalog-item" ? "item-3" : ""} },0);
+  assert.equal(draftData().outputs[0].item,"item-3","dragging an item onto a result row sets that result");
+  {
+    const html = el("editor").innerHTML;
+    assert(/class="combo has-icons"/.test(html) && /class="combo-icon"/.test(html), "the item boxes (Result, Ingredient) show the chosen item's icon");
+    const b = box("Result 1");
+    combo.open(b);
+    assert(/combo-option[^"]*with-icon/.test(b.nextElementSibling.innerHTML) && /recipe-icon/.test(b.nextElementSibling.innerHTML), "and every choice in the list has its icon");
+    combo.close(b);
+  }
+  call("dropEditorResult")({ preventDefault() {},dataTransfer:{getData:type => type === "application/x-checklist-catalog-item" ? "nonsense" : ""} },0);
+  assert.equal(draftData().outputs[0].item,"item-3","an unknown item dropped on a result changes nothing");
+  assert.match(el("editor").innerHTML,/ondrop="dropEditorResult\(event,0\)"/,"each result row accepts drops");
   call("openRecipeEditor('catalog')");
   assert.doesNotMatch(el("editor").innerHTML,/ed-catalog/,"the catalog form has no side list");
   call("openRecipeEditor('recipe')");

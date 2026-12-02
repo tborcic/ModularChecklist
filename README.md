@@ -61,6 +61,13 @@ python tools/import_minecraft_recipes.py "$env:APPDATA/.minecraft/versions/26.3/
 
 Open the ZIP with **Pack → Load Checklist** in Checklist or **Pack → Load Pack** in Recipes. The importer reads the vanilla recipe files, resolves tags into ingredient alternatives, and records variant notes for recipes with contextual results. It renders thumbnails from the client’s inventory models when items share a flat texture, so shapes such as buttons, planks, and stairs are easy to tell apart. Entity-rendered items such as chests and heads use simplified previews. Regular, splash, and lingering potions use their Java 26.3 effect colors. Variants with the same effect color can share an icon. A new build goes to the ignored `local-packs/` folder; `packs/minecraft-java-26-3.zip` is a copy of one. Add `--no-textures` to generate a version without thumbnails. The pack also carries the stations (a crafting table, a furnace… each with its grid size, tied to the catalog item named like it) and the three item categories with colours, so Recipes opens fully set up. Every item also gets its areas, read from the game's own files: **Crafted** for anything a recipe makes, **Mined** for a block that only drops itself, and one area for each villager, mob, chest, block or other loot table that gives it (Black Banner: Crafted, Cartographer, Shepherd). An item nothing gives, such as a spawn egg or the barrier, has no area. Items the game describes, such as banner patterns, keep that description. The files hold no place names such as Overworld or Nether, so the areas name where an item comes from, not a dimension.
 
+### Guess the recipe
+
+Recipes has a **Guess** tab beside Browse: a small game. It names an item and the station
+that makes it; you fill that station's grid and press **Guess**. After each try, a slot lights up
+green (right item, right place), yellow (the recipe uses it, but somewhere else) or red (the
+recipe does not use it). You have six tries; **New Item** starts another round. Nothing is saved.
+
 ## Check changes
 
 Run these commands from the repository root with Node.js installed:
