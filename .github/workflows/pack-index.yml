@@ -1,0 +1,25 @@
+# Keeps packs/index.json (the list the Packs tab reads) in step with the zips in packs/.
+name: Update pack list
+on:
+  push:
+    branches: [main]
+    paths: ["packs/*.zip", "tools/list_packs.js"]
+permissions:
+  contents: write
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/list_packs.js
+      - name: Commit the list if it changed
+        run: |
+          if git diff --quiet packs/index.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packs/index.json
+          git commit -m "Update packs/index.json"
+          git push
