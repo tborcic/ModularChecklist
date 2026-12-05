@@ -629,7 +629,7 @@
 
 <script id="data">
 // Bump this on each release; it is shown next to the title and saved in exports.
-const APP_VERSION = "0.49.1";
+const APP_VERSION = "0.49.2";
 
 // The checklist the page starts with when none is kept in this browser. It is null: the page starts
 // empty, and on a web host opens the example pack file (packs/conkers-bad-fur-day.zip). The tests
@@ -2342,10 +2342,10 @@ function startNewChecklist() {
 // lets any page read its files. A copy of the project published elsewhere changes the second address.
 const PACK_SOURCES = ["packs/", "https://tborcic.github.io/ModularChecklist/packs/"];
 let packBase = PACK_SOURCES[0]; // where the list came from: Open and Download use the same place
-async function fetchPackFile(name) {
+async function fetchPackFile(name, options = {}) {
   for (const base of PACK_SOURCES) {
     try {
-      const response = await fetch(base + name);
+      const response = await fetch(base + name, options);
       if (response.ok) return { response, base };
     } catch (e) {}
   }
@@ -3763,7 +3763,7 @@ async function loadPackList() {
   packListState = "loading";
   render();
   try {
-    const { response, base } = await fetchPackFile("index.json");
+    const { response, base } = await fetchPackFile("index.json", { cache: "no-cache" });
     packList = readPackList(await response.json());
     packBase = base;
     packListState = "";
