@@ -50,7 +50,7 @@
     .section-nav .btn-secondary { background:transparent; border-color:transparent; padding:.4rem .8rem }
     .section-nav .btn-secondary[aria-pressed=true] { background:var(--surface-hover); border-color:var(--accent) }
     .view-controls, .edit-view, .recipe-filter-options { display:contents }
-    .view-controls[hidden], .edit-view[hidden], .filter-checks[hidden], .recipe-filter-bar[hidden] { display:none }
+    .view-controls[hidden], .edit-view[hidden], .filter-checks[hidden], .recipe-filter-bar[hidden], .section-nav[hidden] { display:none }
 
     h1 {
       font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em;
@@ -365,6 +365,9 @@
     .recipe-slot[draggable=true]:active, .recipe-tile[draggable=true]:active { cursor:grabbing }
     .recipe-slot .recipe-icon { width:29px; height:29px }
     .recipe-subnav { width:max-content }
+    .recipe-tile { position:relative }
+    .recipe-tile b { position:absolute; top:2px; right:5px; font-size:.8rem }
+    .recipe-tile[disabled] { cursor:default; opacity:1 }
     .game-grid, .game-history .recipe-grid { margin:.5rem 0 }
     .game-cell { color:var(--muted) }
     .game-cell[disabled] { cursor:default; opacity:1 }
@@ -601,160 +604,32 @@
 
 <header>
   <div class="container">
-    <div class="top-bar">
-      <h1><button type="button" class="cards-home" id="game-name" title="Back to Cards" onclick="returnToCards(true)"></button> <span class="badge" id="checklist-badge">Checklist</span> <span class="version" id="app-version"></span> <span class="total-count" id="total-count"></span> <span class="version" id="pack-state"></span></h1>
-      <nav class="section-nav" aria-label="Sections">
-        <button type="button" class="btn-secondary" id="checklist-view" aria-pressed="true" onclick="returnToCards(true)">Checklist</button>
-        <button type="button" class="btn-secondary" id="recipes-view" aria-pressed="false" onclick="if (!recipesView) toggleRecipesView()">Recipes</button>
-        <button type="button" class="btn-secondary" id="packs-view" aria-pressed="false" onclick="if (!packsView) togglePacksView()">Packs</button>
-      </nav>
-    </div>
-
-    <div class="controls main-controls">
-      <input type="search" id="search" placeholder="Search item, location, step, or required item..." oninput="onMainSearch()" />
-      <div class="view-controls" id="checklist-actions">
-        <button class="btn-secondary" id="mind-view" aria-pressed="false" onclick="toggleMindView()">Mind Map</button>
-        <button class="btn-secondary" id="map-view" onclick="toggleMapView()">Path Map</button>
-        <button class="btn-secondary" id="codes-view" title="One short list of every code and combination" onclick="toggleCodesView()">Codes List</button>
-        <button class="btn-secondary" title="Show or hide the keys and items you have" onclick="toggleInventoryPanel()">Items</button>
-        <button class="btn-secondary" id="filters-btn" aria-expanded="false" onclick="toggleFilters()">Filters</button>
-        <details class="menu" id="more-menu" ontoggle="fitMenu(this)">
-          <summary>More ▾</summary>
-          <div class="menu-list" onclick="this.parentElement.open = false">
-            <button class="btn-secondary" onclick="toggleAllSteps(true)">Expand All Steps</button>
-            <button class="btn-secondary" onclick="toggleAllSteps(false)">Collapse All Steps</button>
-            <button class="btn-secondary" onclick="exportProgress()">Export Progress</button>
-            <button class="btn-secondary" onclick="document.getElementById('import-file').click()">Import Progress</button>
-            <button class="reset-btn" onclick="resetProgress()">Reset All Checkmarks</button>
-          </div>
-        </details>
-      </div>
-      <nav class="section-nav recipe-subnav" id="recipe-subnav" aria-label="Recipes sections" hidden>
-        <button type="button" class="btn-secondary" id="browse-view" aria-pressed="true" onclick="if (gameView) toggleRecipesView()">Browse</button>
-        <button type="button" class="btn-secondary" id="game-view" aria-pressed="false" onclick="toggleGameView()">Guess</button>
-      </nav>
-      <button type="button" class="btn-secondary" id="edit-button" aria-pressed="false" title="Turn edit mode on or off" onclick="ed.toggle()">Edit</button>
-      <details class="menu" id="pack-menu" ontoggle="fitMenu(this)">
-        <summary>Pack ▾</summary>
-        <div class="menu-list" onclick="this.parentElement.open = false">
-          <button class="btn-secondary" id="load-pack" onclick="document.getElementById('pack-file').click()">Load Checklist</button>
-          <button class="btn-secondary" id="export-pack" onclick="exportChecklist()">Export Checklist</button>
-          <button class="btn-secondary" id="new-pack" onclick="startNewChecklist()">New Checklist</button>
-          <button class="btn-secondary" onclick="backToExample()">Back to Example</button>
-        </div>
-      </details>
-      <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importProgress(this)" />
-      <input type="file" id="pack-file" accept=".zip,application/zip" style="display:none" onchange="loadChecklist(this)" />
-    </div>
-    <div class="recipe-filter-bar" id="recipe-filter-bar" role="group" aria-label="Recipe filters" hidden>
-      <div class="ed-field">
-        <span>Category</span>
-        <div id="recipe-category-control" class="combo"><input type="text" role="combobox"
-          aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="Recipe category" id="recipe-category-box" data-select="recipe-category"
-          onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event, this)" onblur="combo.leave(this)" />
-          <div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div></div>
-        <select hidden id="recipe-category" onchange="changeRecipeCategory()"></select>
-      </div>
-      <div class="recipe-filter-options" id="recipe-filter-options"></div>
-    </div>
-    <div class="filter-checks" id="checklist-checks" role="group" aria-label="Checklist filters">
-      <label class="filter-toggle" title="Show only cards whose requirements are ticked (search looks at every card)">
-        <input type="checkbox" id="owned-only-filter" onchange="onOwnedOnlyChange()" />
-        <span>Items I Have On Me</span>
-      </label>
-      <label class="filter-toggle" title="Hide cards you've already marked as completed">
-        <input type="checkbox" id="hide-completed-filter" onchange="onHideCompletedChange()" />
-        <span>Hide Completed</span>
-      </label>
-      <label class="filter-toggle" title="Show codes, solutions and endings without clicking">
-        <input type="checkbox" id="show-spoilers" onchange="onSpoilersChange()" />
-        <span>Show Spoilers</span>
-      </label>
-    </div>
+    <div class="top-bar" id="top-bar"></div>
+    <div class="controls main-controls" id="main-controls"></div>
+    <div class="recipe-filter-bar" id="recipe-filter-bar" role="group" aria-label="Recipe filters" hidden></div>
+    <div class="filter-checks" id="checklist-checks" role="group" aria-label="Checklist filters"></div>
 
     <div class="filter-panel" id="filter-panel" style="display:none">
     <div class="stats-grid" id="stats"></div>
-    <div class="controls">
-      <div class="combo filter-combo"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="Category" data-select="type-filter" id="type-filter-box"
-          onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event, this)" onblur="combo.leave(this)" /><div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div></div>
-      <select hidden id="type-filter" onchange="render()"></select>
-      <div class="combo filter-combo"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="Area" data-select="area-filter" id="area-filter-box"
-          onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event, this)" onblur="combo.leave(this)" /><div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div></div>
-      <select hidden id="area-filter" onchange="render()"></select>
-      <div class="combo filter-combo"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="Status" data-select="status-filter" id="status-filter-box"
-          onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event, this)" onblur="combo.leave(this)" /><div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div></div>
-      <select hidden id="status-filter" onchange="render()">
-        <option value="all">Show All</option>
-        <option value="unchecked">Uncollected Only</option>
-        <option value="checked">Collected Only</option>
-        <option value="history">Completed, Newest First</option>
-      </select>
-      <div class="combo filter-combo"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="Sort" data-select="sort-mode" id="sort-mode-box"
-          onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event, this)" onblur="combo.leave(this)" /><div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div></div>
-      <select hidden id="sort-mode" onchange="onSortChange()">
-        <option value="default">Sort: Prerequisite order</option>
-        <option value="closest">Sort: Closest to done</option>
-      </select>
-      <div class="combo filter-combo"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="Group" data-select="group-mode" id="group-mode-box"
-          onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event, this)" onblur="combo.leave(this)" /><div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div></div>
-      <select hidden id="group-mode" onchange="onGroupChange()">
-        <option value="area">Group: By area</option>
-        <option value="type">Group: By category</option>
-      </select>
+    <div class="controls" id="filter-controls"></div>
     </div>
-    </div>
-    <div class="edit-bar" id="edit-bar" style="display:none">
-      <b>Editing</b>
-      <div class="edit-view" id="checklist-edit-tabs">
-        <button type="button" class="btn-secondary" id="tab-card" onclick="ed.close()">Cards</button>
-        <button type="button" class="btn-secondary" id="tab-category" onclick="ed.open('category')">Categories</button>
-        <button type="button" class="btn-secondary" id="tab-area" onclick="ed.open('area')">Areas</button>
-        <button type="button" class="btn-secondary" id="tab-gear" onclick="ed.open('gear')">Gear</button>
-        <button type="button" class="btn-secondary" id="tab-codes" onclick="ed.open('codes')">Codes</button>
-        <button type="button" class="btn-secondary" id="tab-credits" onclick="ed.open('credits')">Credits</button>
-        <button type="button" class="btn-secondary" id="tab-settings" onclick="ed.open('settings')">Settings</button>
-      </div>
-      <div class="edit-view" id="recipe-edit-tabs" hidden>
-        <button type="button" class="btn-secondary" id="tab-catalog" onclick="openRecipeEditor('catalog')">Catalog</button>
-        <button type="button" class="btn-secondary" id="tab-itemcat" onclick="ed.open('itemcat')">Categories</button>
-        <button type="button" class="btn-secondary" id="tab-area-recipes" onclick="ed.open('area')">Areas</button>
-        <button type="button" class="btn-secondary" id="tab-station" onclick="ed.open('station')">Stations</button>
-        <button type="button" class="btn-secondary" id="tab-recipe" onclick="openRecipeEditor('recipe')">Recipes</button>
-      </div>
-      <button type="button" class="btn-secondary" onclick="ed.toggle()">Done</button>
-    </div>
+    <div class="edit-bar" id="edit-bar" style="display:none"></div>
   </div>
 </header>
 
 <div class="container">
-  <section class="inventory-panel" id="inventory-panel" style="display:none">
-    <div class="inventory-header">
-      <div class="inventory-title">
-        <span>Collected Keys &amp; Items</span>
-        <span class="tag ready" id="owned-summary">0 on hand</span>
-      </div>
-      <div class="inventory-actions">
-        <button type="button" class="btn-secondary" onclick="setAllGear(true)">Check All</button>
-        <button type="button" class="btn-secondary" onclick="setAllGear(false)">Clear All</button>
-      </div>
-    </div>
-    <input type="search" id="inv-search" class="inv-search" placeholder="Search items..." aria-label="Search items" oninput="renderInventory()" />
-    <div id="inventory-grid-container"></div>
-  </section>
+  <section class="inventory-panel" id="inventory-panel" style="display:none"></section>
 </div>
 
 <div id="editor" class="editor"></div>
 <main class="container" id="app"></main>
 <footer class="container credits" id="credits"></footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<div id="quick-bar" class="quick-bar">
-  <button type="button" class="btn-secondary" onclick="quickSearch()">Search</button>
-  <button type="button" class="btn-secondary" id="quick-codes" onclick="toggleCodesView()">Codes</button>
-</div>
+<div id="quick-bar" class="quick-bar"></div>
 
 <script id="data">
 // Bump this on each release; it is shown next to the title and saved in exports.
-const APP_VERSION = "0.45.4";
+const APP_VERSION = "0.49.0";
 
 // The checklist the page starts with when none is kept in this browser. It is null: the page starts
 // empty, and on a web host opens the example pack file (packs/conkers-bad-fur-day.zip). The tests
@@ -1550,6 +1425,140 @@ function recipeStackHas(stack,id) {
 </script>
 
 <script id="app">
+// ---- widget: every control on the page is made here
+// A button, search box, toggle, tab row, menu, choice box, item tile or slot has one maker, so one kind
+// of control has one look and one behaviour wherever it appears. A new control goes in here first;
+// the place that needs it calls it. test/check.js fails on a bare <button>, <input> or <textarea>
+// anywhere else in this file.
+const widget = {
+  // ` name="value"` for each value that is set; true is a bare attribute, false and undefined are left out
+  attrs: o => Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== false)
+    .map(([k, v]) => v === true ? ` ${k}` : ` ${k}="${escHtml(v)}"`).join(""),
+  data: o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => ["data-" + k, v])),
+  // kind: secondary (the usual button), steps (a card's small button), step (a − or + button), none (own class only)
+  button(text, onclick, { kind = "secondary", class: extra = "", id, title, label, pressed, expanded, disabled, hidden, data, attrs = "" } = {}) {
+    const base = { secondary: "btn-secondary", steps: "toggle-steps-btn", step: "recipe-stock-step", none: "" }[kind];
+    const aria = value => value === undefined ? undefined : String(value);
+    return `<button type="button"${widget.attrs({ class: [base, extra].filter(Boolean).join(" ") || undefined, id, title, "aria-label": label,
+      "aria-pressed": aria(pressed), "aria-expanded": aria(expanded), onclick, disabled, hidden, ...widget.data(data) })}${attrs ? " " + attrs : ""}>${text}</button>`;
+  },
+  // a row of tabs; each is { id, text, onclick, pressed, title }
+  tabs(items, { id, label, class: cls = "section-nav", hidden, tag = "nav" } = {}) {
+    return `<${tag}${widget.attrs({ class: cls, id, "aria-label": label, hidden })}>${
+      items.map(t => widget.button(t.text, t.onclick, { id: t.id, title: t.title, pressed: t.pressed })).join("")}</${tag}>`;
+  },
+  search: ({ id, label, placeholder, value, oninput, class: cls } = {}) =>
+    `<input type="search"${widget.attrs({ id, class: cls, "aria-label": label, placeholder, value, oninput })} />`,
+  text: ({ id, label, value = "", path, oninput, placeholder, maxlength, class: cls, attrs = "" } = {}) =>
+    `<input type="text"${widget.attrs({ id, class: cls, "aria-label": label, value, placeholder, maxlength, "data-path": path,
+      oninput: oninput || (path ? "ed.set(this.dataset.path, this.value)" : undefined) })}${attrs ? " " + attrs : ""} />`,
+  textarea: ({ id, label, value = "", path, oninput, placeholder, rows = 2, maxlength, class: cls } = {}) =>
+    `<textarea${widget.attrs({ id, class: cls, "aria-label": label, rows, maxlength, placeholder, "data-path": path,
+      oninput: oninput || (path ? "ed.set(this.dataset.path, this.value)" : undefined) })}>${escHtml(value)}</textarea>`,
+  number: ({ id, class: cls, label, value, min, max, step = 1, path, oninput, onchange, onblur, attrs = "" } = {}) =>
+    `<input type="number"${widget.attrs({ id, class: cls, inputmode: "numeric", min, max, step, value, "aria-label": label, "data-path": path, oninput, onchange, onblur })}${attrs ? " " + attrs : ""}>`,
+  check: ({ id, class: cls, checked, onchange } = {}) => `<input type="checkbox"${widget.attrs({ id, class: cls, checked: Boolean(checked), onchange })} />`,
+  range: ({ class: cls, min, max, value, oninput } = {}) => `<input type="range"${widget.attrs({ class: cls, min, max, value, oninput })} />`,
+  // a link; external ones open in a new tab, internal ones can run a handler. text is already escaped.
+  link: (text, { href, onclick, class: cls, external = false, download = false } = {}) =>
+    `<a${widget.attrs({ class: cls, href, onclick, download, target: external ? "_blank" : undefined, rel: external ? "noopener noreferrer" : undefined })}>${text}</a>`,
+  // a link that looks like a button
+  linkButton: (text, href, o = {}) => widget.link(text, { ...o, href, class: "btn-secondary" }),
+  // a fold-out group of items, headed by its category
+  group: (category, { count, open, ontoggle, body }) =>
+    `<details class="recipe-group" data-category="${escHtml(category)}"${open ? " open" : ""}><summary onclick="${ontoggle}">${itemCategoryTag(category)} <small>(${count})</small></summary>${body}</details>`,
+  // who is picked, with the way to let go
+  selected: (item, onclear) => `<div class="recipe-placement">${recipeIcon(item)}<span>Selected <strong>${escHtml(item.name)}</strong></span>${widget.button("Clear selection", onclear)}</div>`,
+  // a tick box with its words
+  toggle: (text, { id, checked, onchange, title, class: cls = "" } = {}) =>
+    `<label class="filter-toggle${cls ? " " + cls : ""}"${widget.attrs({ title })}>${widget.check({ id, checked, onchange })}<span>${text}</span></label>`,
+  // a file the page asks for with its own button: hidden, and opened with .click()
+  file: ({ id, accept, onchange } = {}) => `<input type="file"${widget.attrs({ id, accept, onchange })} style="display:none" />`,
+  // a file chosen right in a form
+  upload: (label, accept, onchange) => `<label class="ed-field"><span>${label}</span><input type="file"${widget.attrs({ accept, onchange })}></label>`,
+  menu: ({ id, text, items }) =>
+    `<details class="menu"${widget.attrs({ id })} ontoggle="fitMenu(this)"><summary>${text}</summary><div class="menu-list" onclick="this.parentElement.open = false">${items.join("")}</div></details>`,
+  // a choice box (the shared combo) that stands in for a hidden <select>, which still holds the value
+  comboBox({ label, text = "", value = "", icons = false, class: cls = "", disabled = false, title = "", attrs = "" }) {
+    return `<div class="combo${icons ? " has-icons" : ""}${cls ? " " + cls : ""}"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="${escHtml(label)}" value="${escHtml(text)}" ${attrs} ${disabled ? "disabled" : ""} ${title ? `title="${escHtml(title)}"` : ""}
+      onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event, this)" onblur="combo.leave(this)" /><div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div>${icons ? `<span class="combo-icon" aria-hidden="true">${widget.itemIcon(value)}</span>` : ""}</div>`;
+  },
+  selectCombo(id, label, pairs, value, action, { manual = false, icons = false, class: cls = "" } = {}) {
+    const text = pairs.find(([key]) => key === value)?.[1] || "";
+    return widget.comboBox({ label, text, value, icons, class: cls, attrs: `id="${id}-box" data-select="${id}" ${manual ? 'data-manual="true" placeholder="Type an item name…"' : ""} ${icons ? 'data-icons="true"' : ""}` }) +
+      `<select hidden id="${id}" onchange="${action}">${recipeOptionHtml(pairs, value)}</select>`;
+  },
+  // the icon of a catalog item, or nothing for "no item"
+  itemIcon(id) {
+    const item = id && currentPack.catalog.find(entry => entry.id === id);
+    return item ? recipeIcon(item) : "";
+  },
+  // an item to pick: its icon and name, and it can be dragged
+  tile: (item, { selected, onclick, drag = true, class: cls = "", disabled = false, badge = "", title = "" }) => `<button type="button" class="recipe-tile${cls ? " " + cls : ""}" data-item="${item.id}" aria-pressed="${Boolean(selected)}" onclick="${onclick}"${disabled ? " disabled" : ""}${title ? ` title="${escHtml(title)}"` : ""} ${drag ? RECIPE_DRAG_SOURCE : ""}>${recipeIcon(item)}<span>${escHtml(item.name)}</span>${badge ? `<b aria-hidden="true">${badge}</b>` : ""}</button>`,
+  itemGrid: (tiles, note = "") => `<div class="recipe-tiles">${tiles}</div>${note}`,
+  // a square of a crafting grid; attrs is the rest of the attributes
+  slot: (content, { class: cls = "", attrs = "" } = {}) => `<button type="button" class="recipe-slot${cls ? " " + cls : ""}" ${attrs}>${content}</button>`,
+  emptySlot: () => '<span class="recipe-slot" aria-hidden="true"></span>'
+};
+
+// The top of the page is built here, from the same makers, before anything draws.
+function buildChrome() {
+  const $ = id => document.getElementById(id);
+  $("top-bar").innerHTML = `<h1>${widget.button("", "returnToCards(true)", { kind: "none", class: "cards-home", id: "game-name", title: "Back to Cards" })} <span class="badge" id="checklist-badge">Checklist</span> <span class="version" id="app-version"></span> <span class="total-count" id="total-count"></span> <span class="version" id="pack-state"></span></h1>` +
+    widget.tabs([
+      { id: "checklist-view", text: "Checklist", onclick: "returnToCards(true)", pressed: true },
+      { id: "recipes-view", text: "Recipes", onclick: "if (!recipesView) toggleRecipesView()", pressed: false },
+      { id: "packs-view", text: "Packs", onclick: "if (!packsView) togglePacksView()", pressed: false }], { label: "Sections" });
+  $("main-controls").innerHTML = widget.search({ id: "search", label: "Search", placeholder: "Search item, location, step, or required item...", oninput: "onMainSearch()" }) +
+    `<div class="view-controls" id="checklist-actions">` +
+      widget.button("Mind Map", "toggleMindView()", { id: "mind-view", pressed: false }) +
+      widget.button("Path Map", "toggleMapView()", { id: "map-view" }) +
+      widget.button("Codes List", "toggleCodesView()", { id: "codes-view", title: "One short list of every code and combination" }) +
+      widget.button("Items", "toggleInventoryPanel()", { title: "Show or hide the keys and items you have" }) +
+      widget.button("Filters", "toggleFilters()", { id: "filters-btn", expanded: false }) +
+      widget.menu({ id: "more-menu", text: "More ▾", items: [
+        widget.button("Expand All Steps", "toggleAllSteps(true)"), widget.button("Collapse All Steps", "toggleAllSteps(false)"),
+        widget.button("Export Progress", "exportProgress()"), widget.button("Import Progress", "document.getElementById('import-file').click()"),
+        widget.button("Reset All Checkmarks", "resetProgress()", { kind: "none", class: "reset-btn" })] }) +
+    `</div>` +
+    widget.tabs([{ id: "browse-view", text: "Browse", onclick: "if (!recipesView) toggleRecipesView()", pressed: true },
+      { id: "game-view", text: "Guess", onclick: "toggleGameView()", pressed: false },
+      { id: "pool-view", text: "Pool", onclick: "togglePoolView()", pressed: false }], { id: "recipe-subnav", class: "section-nav recipe-subnav", label: "Recipes sections", hidden: true }) +
+    widget.button("Edit", "ed.toggle()", { id: "edit-button", pressed: false, title: "Turn edit mode on or off" }) +
+    widget.menu({ id: "pack-menu", text: "Pack ▾", items: [
+      widget.button("Load Checklist", "document.getElementById('pack-file').click()", { id: "load-pack" }),
+      widget.button("Export Checklist", "exportChecklist()", { id: "export-pack" }),
+      widget.button("New Checklist", "startNewChecklist()", { id: "new-pack" }),
+      widget.button("Back to Example", "backToExample()")] }) +
+    widget.file({ id: "import-file", accept: ".json,application/json", onchange: "importProgress(this)" }) +
+    widget.file({ id: "pack-file", accept: ".zip,application/zip", onchange: "loadChecklist(this)" });
+  $("recipe-filter-bar").innerHTML = `<div class="ed-field"><span>Category</span>${widget.selectCombo("recipe-category", "Recipe category", [], "", "changeRecipeCategory()")}</div>
+      <div class="recipe-filter-options" id="recipe-filter-options"></div>`;
+  $("checklist-checks").innerHTML =
+    widget.toggle("Items I Have On Me", { id: "owned-only-filter", onchange: "onOwnedOnlyChange()", title: "Show only cards whose requirements are ticked (search looks at every card)" }) +
+    widget.toggle("Hide Completed", { id: "hide-completed-filter", onchange: "onHideCompletedChange()", title: "Hide cards you've already marked as completed" }) +
+    widget.toggle("Show Spoilers", { id: "show-spoilers", onchange: "onSpoilersChange()", title: "Show codes, solutions and endings without clicking" });
+  $("filter-controls").innerHTML =
+    widget.selectCombo("type-filter", "Category", [], "", "render()", { class: "filter-combo" }) +
+    widget.selectCombo("area-filter", "Area", [], "", "render()", { class: "filter-combo" }) +
+    widget.selectCombo("status-filter", "Status", [["all", "Show All"], ["unchecked", "Uncollected Only"], ["checked", "Collected Only"], ["history", "Completed, Newest First"]], "all", "render()", { class: "filter-combo" }) +
+    widget.selectCombo("sort-mode", "Sort", [["default", "Sort: Prerequisite order"], ["closest", "Sort: Closest to done"]], "default", "onSortChange()", { class: "filter-combo" }) +
+    widget.selectCombo("group-mode", "Group", [["area", "Group: By area"], ["type", "Group: By category"]], "area", "onGroupChange()", { class: "filter-combo" });
+  $("edit-bar").innerHTML = `<b>Editing</b>` +
+    widget.tabs([["card", "Cards", "ed.close()"], ["category", "Categories", "ed.open('category')"], ["area", "Areas", "ed.open('area')"], ["gear", "Gear", "ed.open('gear')"],
+      ["codes", "Codes", "ed.open('codes')"], ["credits", "Credits", "ed.open('credits')"], ["settings", "Settings", "ed.open('settings')"]]
+      .map(([key, text, onclick]) => ({ id: "tab-" + key, text, onclick })), { id: "checklist-edit-tabs", class: "edit-view", tag: "div" }) +
+    widget.tabs([["catalog", "Catalog", "openRecipeEditor('catalog')"], ["itemcat", "Categories", "ed.open('itemcat')"], ["area-recipes", "Areas", "ed.open('area')"],
+      ["station", "Stations", "ed.open('station')"], ["recipe", "Recipes", "openRecipeEditor('recipe')"]]
+      .map(([key, text, onclick]) => ({ id: "tab-" + key, text, onclick })), { id: "recipe-edit-tabs", class: "edit-view", tag: "div", hidden: true }) +
+    widget.button("Done", "ed.toggle()");
+  $("inventory-panel").innerHTML = `<div class="inventory-header"><div class="inventory-title"><span>Collected Keys &amp; Items</span><span class="tag ready" id="owned-summary">0 on hand</span></div>
+      <div class="inventory-actions">${widget.button("Check All", "setAllGear(true)")}${widget.button("Clear All", "setAllGear(false)")}</div></div>` +
+    widget.search({ id: "inv-search", class: "inv-search", label: "Search items", placeholder: "Search items...", oninput: "renderInventory()" }) + `<div id="inventory-grid-container"></div>`;
+  $("quick-bar").innerHTML = widget.button("Search", "quickSearch()") + widget.button("Codes", "toggleCodesView()", { id: "quick-codes" });
+}
+buildChrome();
+
 { const v = document.getElementById("app-version"); if (v) v.textContent = "v" + APP_VERSION; }
 
 // The pack in use. usePack() fills everything below from it.
@@ -1627,6 +1636,7 @@ let jumpFilterSig = null;
 let codesView = false, mapView = false, mindView = false;
 let packsView = false, packList = null, packListState = "";
 let gameView = false, game = null; // the Guess section and its round
+let poolView = false; // the Pool section; its round is poolRound
 let recipesView = false, recipeSelected = "", recipeSearch = "", recipeCategory = "", cardsSearch = "";
 let recipeFilters = {}, recipeGrids = new Map(), recipeStock = new Map(), recipeStockPicker = false, recipeStockOpen = false;
 let recipeIngredient = "";
@@ -1794,7 +1804,7 @@ function setAllGear(checked) {
 let filtersOpen = false;
 function toggleFilters() { filtersOpen = !filtersOpen; renderFilterBar(); stickEditBar(); }
 function renderFilterBar() {
-  document.getElementById("filter-panel").style.display = filtersOpen && !recipesView && !packsView && !gameView ? "block" : "none";
+  document.getElementById("filter-panel").style.display = filtersOpen && !recipesView && !packsView && !gameView && !poolView ? "block" : "none";
   const f = readFilters();
   const active = [f.type, f.area, f.status].filter(v => v !== "all").length;
   const button = document.getElementById("filters-btn");
@@ -1835,7 +1845,7 @@ function showUndoToast(id, before) {
   const also = [others && `${others} card${others > 1 ? "s" : ""}`, got && `${got} item${got > 1 ? "s" : ""}`].filter(Boolean).join(" and ");
   undoTo = before;
   const t = document.getElementById("toast");
-  t.innerHTML = `<span>Marked <strong>${escHtml(ITEM_BY_ID[id].title)}</strong> complete${hideCompleted ? " (hidden)" : ""}.${also ? ` Also ticked what it needed: ${also}.` : ""}</span> <button type="button" onclick="undoComplete()">Undo</button>`;
+  t.innerHTML = `<span>Marked <strong>${escHtml(ITEM_BY_ID[id].title)}</strong> complete${hideCompleted ? " (hidden)" : ""}.${also ? ` Also ticked what it needed: ${also}.` : ""}</span> ${widget.button("Undo", "undoComplete()", { kind: "none" })}`;
   t.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove("show"), also ? 10000 : 6000);
@@ -2246,7 +2256,7 @@ function usePack(pack, sameGame = false, before = currentPack) {
   loadState();
   if (!sameGame) {
     setRecipesView(false);
-    game = null;
+    game = poolRound = null;
     recipeSelected = recipeSearch = recipeCategory = recipeIngredient = cardsSearch = "";
     recipeFilters = {};
     recipeGrids.clear();
@@ -2386,7 +2396,7 @@ function showNotice(text) {
 // ==================== RENDERING ====================
 function itemLink(id) {
   const it = ITEM_BY_ID[id];
-  return `<a class="link-chip ${isDone(it) ? "done" : ""}" href="#${cardSlug(id)}" onclick="openLink(event, '${id}')">${escHtml(it.title)}</a>`;
+  return widget.link(escHtml(it.title), { class: "link-chip " + (isDone(it) ? "done" : ""), href: "#" + cardSlug(id), onclick: `openLink(event, '${id}')` });
 }
 // Escape a card's text, then turn markers into spoiler buttons and card links.
 // A hidden spoiler's text is not put into the page at all.
@@ -2395,11 +2405,11 @@ function rich(text, id, counter) {
     .replace(SPOILER, (m, secret) => {
       const n = counter.n++;
       const click = `onclick="event.preventDefault();event.stopPropagation();reveal('${id}',${n})"`;
-      return spoilerShown(id, n) ? `<button type="button" class="spoiled" title="Hide again" ${click}>${secret}</button>`
-        : `<button type="button" class="spoiler" ${click}>Show spoiler</button>`;
+      return spoilerShown(id, n) ? widget.button(secret, undefined, { kind: "none", class: "spoiled", title: "Hide again", attrs: click })
+        : widget.button("Show spoiler", undefined, { kind: "none", class: "spoiler", attrs: click });
     })
     .replace(/\[\[(\w+)\|([^\]]+)\]\]/g, (m, to, label) =>
-      `<a class="step-link" href="#${cardSlug(to)}" onclick="openLink(event, '${to}')">${label}</a>`);
+      widget.link(label, { class: "step-link", href: "#" + cardSlug(to), onclick: `openLink(event, '${to}')` }));
 }
 
 // Groups start closed; which ones you opened is remembered until reload
@@ -2411,7 +2421,7 @@ function toggleInvGroup(name) {
 function renderInventory() {
   // an edit form takes the page, so the panel waits until you are back at the cards
   const formOpen = typeof draft !== "undefined" && Boolean(draft);
-  document.getElementById("inventory-panel").style.display = panelShown() && !formOpen && !recipesView && !packsView && !gameView ? "block" : "none";
+  document.getElementById("inventory-panel").style.display = panelShown() && !formOpen && !recipesView && !packsView && !gameView && !poolView ? "block" : "none";
   document.getElementById("owned-summary").textContent = `${ownedGearSet.size} / ${GEAR_ITEMS.length} on hand`;
   const query = document.getElementById("inv-search").value.trim().toLowerCase();
   const groups = Object.create(null);
@@ -2425,15 +2435,15 @@ function renderInventory() {
     if (!list.length) continue;
     const open = Boolean(query) || openGroups.has(name);
     const have = all.filter(g => ownedGearSet.has(g.id)).length;
-    html += `<button type="button" class="inv-group-title" aria-expanded="${open}" data-group="${escHtml(name)}" onclick="toggleInvGroup(this.dataset.group)">${open ? "▾" : "▸"} ${escHtml(name)}<span class="section-count">${have} / ${all.length}</span></button><div class="inv-grid"${open ? "" : " hidden"}>`;
+    html += widget.button(`${open ? "▾" : "▸"} ${escHtml(name)}<span class="section-count">${have} / ${all.length}</span>`, "toggleInvGroup(this.dataset.group)", { kind: "none", class: "inv-group-title", expanded: open, data: { group: name } }) + `<div class="inv-grid"${open ? "" : " hidden"}>`;
     for (const g of list) {
       const own = ownedGearSet.has(g.id);
       const src = gearSourceText(g.id);
       const card = GEAR_TO_CARD[g.id];
       html += `
         <label class="inv-item ${own ? "owned" : ""}" title="${escHtml(src)}">
-          <input type="checkbox" ${own ? "checked" : ""} onchange="toggleGear('${g.id}')" />
-          <span class="inv-text"><span class="inv-label">${escHtml(g.label)}</span><span class="inv-how">${escHtml(src)}</span>${card ? `<span class="inv-jump"><a href="#${cardSlug(card)}" onclick="openLink(event, '${card}')">${escHtml(ITEM_BY_ID[card].title)}</a></span>` : ""}</span>
+          ${widget.check({ checked: own, onchange: `toggleGear('${g.id}')` })}
+          <span class="inv-text"><span class="inv-label">${escHtml(g.label)}</span><span class="inv-how">${escHtml(src)}</span>${card ? `<span class="inv-jump">${widget.link(escHtml(ITEM_BY_ID[card].title), { href: "#" + cardSlug(card), onclick: `openLink(event, '${card}')` })}</span>` : ""}</span>
         </label>`;
     }
     html += `</div>`;
@@ -2464,7 +2474,7 @@ function toggleUnlocks(id) {
   render();
 }
 function unlockRow(id, list, open) {
-  return `<div class="req-row"><button type="button" class="toggle-steps-btn unlocks-toggle" aria-expanded="${open}" onclick="toggleUnlocks('${id}')">Unlocks (${list.length})</button>
+  return `<div class="req-row">${widget.button(`Unlocks (${list.length})`, `toggleUnlocks('${id}')`, { kind: "steps", class: "unlocks-toggle", expanded: open })}
     ${open ? list.map(itemLink).join("") : ""}</div>`;
 }
 
@@ -2503,7 +2513,7 @@ function renderCard(item, query, heading, inMindMap = false, unlocksOpen = openU
     const sub = subCheckedSet.has(key);
     return `
       <label class="sub-item ${sub ? "done" : ""}">
-        <input type="checkbox" class="sub-check" ${sub ? "checked" : ""} onchange="toggleSubStep('${key}', '${item.id}')" />
+        ${widget.check({ class: "sub-check", checked: sub, onchange: `toggleSubStep('${key}', '${item.id}')` })}
         <span class="step-num">${n + 1}.</span>
         <span class="step-text">${rich(text, item.id, counter)}</span>
       </label>`;
@@ -2512,7 +2522,7 @@ function renderCard(item, query, heading, inMindMap = false, unlocksOpen = openU
   const hasNote = Boolean(notes[item.id]);
   return `
     <div class="item ${done ? "checked" : ""}${item.id === targetId ? " target" : ""}" id="item-${item.id}">
-      <input type="checkbox" class="main-check" ${done ? "checked" : ""} onchange="toggleItem('${item.id}')" />
+      ${widget.check({ class: "main-check", checked: done, onchange: `toggleItem('${item.id}')` })}
       <div class="item-body">
         <div class="item-header">
           <span class="item-title" role="button" tabindex="0" title="Show or hide steps" onclick="toggleStepsPanel('${item.id}')">${escHtml(item.title)}</span>
@@ -2534,12 +2544,12 @@ function renderCard(item, query, heading, inMindMap = false, unlocksOpen = openU
         </div>
         ${inMindMap ? "</details>" : ""}
         <div class="item-meta">
-          ${item.guide ? `<a href="${escHtml(item.guide)}" target="_blank" rel="noopener noreferrer">Guide Link ↗</a>` : ""}
-          ${editMode ? `<button type="button" class="toggle-steps-btn" onclick="ed.open('card', '${item.id}')">Edit</button><button type="button" class="toggle-steps-btn" onclick="ed.deleteCard('${item.id}')">Delete</button>` : ""}
-          <button type="button" class="toggle-steps-btn" onclick="toggleStepsPanel('${item.id}')">${open ? "Hide Steps" : "Steps"}</button>
-          <button type="button" class="toggle-steps-btn" onclick="toggleNotes('${item.id}')">${notesOpen.has(item.id) ? "Close Notes" : hasNote ? "Edit Notes" : "Add Notes"}</button>
+          ${item.guide ? widget.link("Guide Link ↗", { href: item.guide, external: true }) : ""}
+          ${editMode ? widget.button("Edit", `ed.open('card', '${item.id}')`, { kind: "steps" }) + widget.button("Delete", `ed.deleteCard('${item.id}')`, { kind: "steps" }) : ""}
+          ${widget.button(open ? "Hide Steps" : "Steps", `toggleStepsPanel('${item.id}')`, { kind: "steps" })}
+          ${widget.button(notesOpen.has(item.id) ? "Close Notes" : hasNote ? "Edit Notes" : "Add Notes", `toggleNotes('${item.id}')`, { kind: "steps" })}
         </div>
-        ${notesOpen.has(item.id) ? `<textarea class="notes-box" placeholder="Your notes for this card (saved automatically)..." oninput="setNote('${item.id}', this.value)">${escHtml(notes[item.id] || "")}</textarea>` : ""}
+        ${notesOpen.has(item.id) ? widget.textarea({ class: "notes-box", rows: null, placeholder: "Your notes for this card (saved automatically)...", oninput: `setNote('${item.id}', this.value)`, value: notes[item.id] || "" }) : ""}
         <div class="sub-checklist ${open ? "open" : ""}">${steps}</div>
       </div>
     </div>`;
@@ -2606,7 +2616,7 @@ function renderCodes(f) {
     if (!here.length) return "";
     return `<div class="section-title${areaLine(area)}"${areaLineStyle(area)}>${areaHeading(area)}</div><div class="codes-list">${here.map(c => `
       <div class="code-row${isDone(c.item) ? " done" : ""}">
-        <div><a class="step-link" href="#${cardSlug(c.card)}" onclick="openLink(event, '${c.card}')">${escHtml(c.where)}</a>${isDone(c.item) ? " ✓" : ""}${c.note ? `<span class="code-note">${escHtml(c.note)}</span>` : ""}</div>
+        <div>${widget.link(escHtml(c.where), { class: "step-link", href: "#" + cardSlug(c.card), onclick: `openLink(event, '${c.card}')` })}${isDone(c.item) ? " ✓" : ""}${c.note ? `<span class="code-note">${escHtml(c.note)}</span>` : ""}</div>
         <div class="code-value">${rich("[[?" + c.code + "]]", "code-" + c.card, { n: c.n })}</div>
       </div>`).join("")}</div>`;
   }).join("");
@@ -3098,12 +3108,12 @@ document.addEventListener("keydown",event => {
 
 function mindFrame(content,active) {
   return `<div class="mind-tools" role="group" aria-label="Mind map navigation">
-    ${active ? '<button id="mind-back" class="btn-secondary" onclick="focusMindGroup(null)">← Back to overview</button>' : ""}
-    <button type="button" class="btn-secondary" id="mind-all-cards" aria-pressed="${mindAllCards}" onclick="toggleMindAllCards()">All Cards</button>
-    <button class="btn-secondary" id="mind-out" aria-label="Zoom out" onclick="zoomMind(-.25)" ${mindZoom <= .5 ? "disabled" : ""}>−</button>
+    ${active ? widget.button("← Back to overview", "focusMindGroup(null)", { id: "mind-back" }) : ""}
+    ${widget.button("All Cards", "toggleMindAllCards()", { id: "mind-all-cards", pressed: mindAllCards })}
+    ${widget.button("−", "zoomMind(-.25)", { id: "mind-out", label: "Zoom out", disabled: mindZoom <= .5 })}
     <output id="mind-level" aria-label="Zoom level">${Math.round(mindZoom*100)}%</output>
-    <button class="btn-secondary" id="mind-in" aria-label="Zoom in" onclick="zoomMind(.25)">+</button><button class="btn-secondary" onclick="zoomMind(0)">Fit map</button>
-    <button type="button" class="btn-secondary" id="mind-fullscreen" onclick="toggleMindFullscreen()">${mindFullscreen(document.getElementById("app")) ? "Exit fullscreen" : "Fullscreen"}</button></div>
+    ${widget.button("+", "zoomMind(.25)", { id: "mind-in", label: "Zoom in" })}${widget.button("Fit map", "zoomMind(0)")}
+    ${widget.button(mindFullscreen(document.getElementById("app")) ? "Exit fullscreen" : "Fullscreen", "toggleMindFullscreen()", { id: "mind-fullscreen" })}</div>
     <div id="mind-connection" class="mind-connection" aria-live="polite" hidden></div>
     <div class="mind-viewport${active ? " is-section" : ""}" id="mind-viewport" tabindex="0" aria-label="Zoomable mind map" onpointerdown="panMind(event)">
     <div class="mind-sheet"><div class="mind-plane">${content}</div></div></div>`;
@@ -3143,9 +3153,8 @@ function cardLayout(sections, groups) {
     positions.set(group.key,{x,y});
     const color = isColor(group.color) ? NAMED_COLORS[group.color] || group.color : "var(--accent)";
     const count = group.cards.length;
-    return `<button type="button" class="mind-node" style="left:${x}px;top:${y}px;--ink:${color}"
-      data-key="${escHtml(group.key)}" onclick="focusMindGroup(this.dataset.key,this)" title="${escHtml(group.name)}">
-      <span>${escHtml(group.name)}</span><small>${count} ${count === 1 ? "card" : "cards"}</small></button>`;
+    return widget.button(`<span>${escHtml(group.name)}</span><small>${count} ${count === 1 ? "card" : "cards"}</small>`, "focusMindGroup(this.dataset.key,this)",
+      { kind: "none", class: "mind-node", title: group.name, data: { key: group.key }, attrs: `style="left:${x}px;top:${y}px;--ink:${color}"` });
   });
   const width = Math.max(310,...[...positions.values()].map(p => p.x+nodeWidth+18));
   const bottom = Math.max(138,...[...positions.values()].map(p => p.y+nodeHeight+12));
@@ -3170,14 +3179,14 @@ function cardLayout(sections, groups) {
     <svg role="group" aria-label="Section connections"><defs><marker id="mind-overview-arrow" viewBox="0 0 8 8" refX="7" refY="4"
       markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 8 4 L 0 8 Z" fill="var(--accent)"/></marker></defs>
       ${arrows.join("")}</svg>
-    <h2 class="mind-root"><button type="button" class="cards-home" id="mind-overview" title="Back to Cards" onclick="returnToCards(true)">${escHtml(CONFIG.game)}</button></h2>${nodes.join("")}</div>`,false);
+    <h2 class="mind-root">${widget.button(escHtml(CONFIG.game), "returnToCards(true)", { kind: "none", class: "cards-home", id: "mind-overview", title: "Back to Cards" })}</h2>${nodes.join("")}</div>`,false);
 }
 
 function renderChecklist(f) {
   shownSections = [];
   if (!ITEMS.length && !editMode) return `<div class="empty-state"><p><strong>No checklist is open.</strong></p>
     <p>Open a pack zip with <b>Pack → Load Checklist</b>, press <b>Edit</b> to make your own, or open the example.</p>
-    <button type="button" class="btn-secondary" onclick="backToExample()">Open the Example</button></div>`;
+    ${widget.button("Open the Example", "backToExample()")}</div>`;
   const filtered = ITEMS.filter(i => i.id === forceShowId || matches(i, f));
   const allCardsView = mindView && mindAllCards;
   // while editing, empty sections are listed too, so cards can be added to them
@@ -3216,7 +3225,7 @@ function renderChecklist(f) {
     const all = ITEMS.filter(i => keyOf(i) === key);
     const done = all.filter(isDone).length;
     const pct = all.length ? Math.round((done / all.length) * 100) : 0;
-    const add = editMode ? `<button type="button" class="toggle-steps-btn" data-key="${escHtml(key)}" onclick="${byType ? "ed.addCard('', this.dataset.key)" : "ed.addCard(this.dataset.key)"}">Add Card</button>` : "";
+    const add = editMode ? widget.button("Add Card", byType ? "ed.addCard('', this.dataset.key)" : "ed.addCard(this.dataset.key)", { kind: "steps", data: { key } }) : "";
     return `
       <div class="section-title${byType ? "" : areaLine(key)}" id="${sectionId(key)}"${byType ? "" : areaLineStyle(key)}>
         ${byType ? `<span>${escHtml(TYPES[key].title)}</span>` : areaHeading(key)}
@@ -3231,7 +3240,7 @@ function renderChecklist(f) {
 // Who made the guides: names and links from the pack
 const webLink = url => /^https?:\/\//i.test(url || "") ? url : "";
 function creditsHtml(list) {
-  const link = (text, url) => webLink(url) ? `<a href="${escHtml(url)}" target="_blank" rel="noopener noreferrer">${escHtml(text)}</a>` : escHtml(text);
+  const link = (text, url) => webLink(url) ? widget.link(escHtml(text), { href: url, external: true }) : escHtml(text);
   return list.length ? `<h2>Credits</h2>${list.map(c =>
     `<p>${c.title || c.url ? link(c.title || c.url, c.url) + " by " : "By "}${link(c.author, c.authorUrl)}</p>`).join("")}` : "";
 }
@@ -3261,7 +3270,7 @@ function restoreMindPan(pan) {
 }
 function setRecipesView(next) {
   packsView = false; // leaving or entering Recipes, or going back to the cards, closes Packs
-  gameView = false;
+  gameView = poolView = false;
   if (next === recipesView) return;
   const search = document.getElementById("search");
   if (next) { cardsSearch = search.value; search.value = recipeSearch; }
@@ -3668,26 +3677,17 @@ function recipeViewData(query) {
   const expandGroups = Boolean(query || recipeCategory || recipeFilters.area || recipeFilters.availability || hasRecipeFilter);
   return {byId,stations,matching,matchedRecipes,options,ingredientPairs,recipeFiltered:hasRecipeFilter,expandGroups};
 }
-function recipeSelect(id,label,pairs,value,action,manual = false,icons = false) {
-  const text = pairs.find(([key]) => key === value)?.[1] || "";
-  return `<div class="combo${icons ? " has-icons" : ""}"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off"
-    aria-label="${label}" id="${id}-box" data-select="${id}" value="${escHtml(text)}" ${manual ? 'data-manual="true" placeholder="Type an item name…"' : ""} ${icons ? 'data-icons="true"' : ""}
-    onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event,this)" onblur="combo.leave(this)" />
-    <div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div>${icons ? `<span class="combo-icon" aria-hidden="true">${combo.iconOf(value)}</span>` : ""}</div>
-    <select hidden id="${id}" onchange="${action}">${recipeOptionHtml(pairs,value)}
-      </select>`;
-}
+const recipeSelect = (id,label,pairs,value,action,manual = false,icons = false) => widget.selectCombo(id,label,pairs,value,action,{manual,icons});
 function renderRecipeFilters({options}) {
   // with no areas in the pack there is nothing to pick, so the box is left out
   return RECIPE_FILTER_FIELDS.filter(([key]) => key !== "area" || options.area.length > 2).map(([key,label]) => `<div class="ed-field"><span>${label}</span>
     ${recipeSelect("recipe-filter-"+key,label,options[key],recipeFilters[key] || "",`setRecipeFilter('${key}',this.value)`,false,key === "ingredient")}</div>`).join("")+
-    `<label class="filter-toggle" title="Show only what you can make with the ingredients in My Ingredients, one recipe at a time"><input id="recipe-craftable" type="checkbox" ${recipeFilters.craftable ? "checked" : ""}
-      onchange="setRecipeFilter('craftable',this.checked)"><span>Craftable</span></label>`;
+    widget.toggle("Craftable", { id: "recipe-craftable", checked: recipeFilters.craftable, onchange: "setRecipeFilter('craftable',this.checked)", title: "Show only what you can make with the ingredients in My Ingredients, one recipe at a time" });
 }
 function renderRecipeStockPicker({ingredientPairs}) {
   return `<div class="recipe-picker">${recipeSelect("recipe-picker","Add an item to inventory",
     [["",""],...ingredientPairs],"","if (this.value) addRecipeStock(this.value)",true,true)}
-    <button class="btn-secondary" type="button" onclick="closeRecipeStockPicker()">Cancel</button></div>`;
+    ${widget.button("Cancel", "closeRecipeStockPicker()")}</div>`;
 }
 function renderRecipeInventory(view) {
   const rows = [...recipeStock].map(([id,qty]) => {
@@ -3697,12 +3697,12 @@ function renderRecipeInventory(view) {
     return `<div class="recipe-stock-item"><div class="recipe-stock-label">${recipeIcon(item)}<span>${name}</span></div>
       <div class="recipe-stock-tools">
         <div class="recipe-stock-stepper" role="group" aria-label="Quantity controls for ${name}">
-          <button class="recipe-stock-step" type="button" aria-label="Decrease quantity of ${name}" aria-disabled="${qty === 1}" onclick="stepRecipeStock('${id}',-1)">−</button>
-          <input id="recipe-stock-${id}" type="number" inputmode="numeric" min="1" max="${RECIPE_STOCK_MAX}" step="1" value="${qty}"
-            aria-label="Quantity of ${name}" oninput="setRecipeStock('${id}',this.valueAsNumber,true)" onblur="this.value=recipeStock.get('${id}')">
-          <button class="recipe-stock-step" type="button" aria-label="Increase quantity of ${name}" aria-disabled="${qty === RECIPE_STOCK_MAX}" onclick="stepRecipeStock('${id}',1)">+</button>
+          ${widget.button("−", `stepRecipeStock('${id}',-1)`, { kind: "step", label: `Decrease quantity of ${item.name}`, attrs: `aria-disabled="${qty === 1}"` })}
+          ${widget.number({ id: "recipe-stock-" + id, min: 1, max: RECIPE_STOCK_MAX, value: qty, label: `Quantity of ${item.name}`,
+            oninput: `setRecipeStock('${id}',this.valueAsNumber,true)`, onblur: `this.value=recipeStock.get('${id}')` })}
+          ${widget.button("+", `stepRecipeStock('${id}',1)`, { kind: "step", label: `Increase quantity of ${item.name}`, attrs: `aria-disabled="${qty === RECIPE_STOCK_MAX}"` })}
         </div>
-        <button class="btn-secondary recipe-stock-remove" type="button" aria-label="Remove ${name}" onclick="setRecipeStock('${id}',0)">Remove</button>
+        ${widget.button("Remove", `setRecipeStock('${id}',0)`, { class: "recipe-stock-remove", label: `Remove ${item.name}` })}
       </div></div>`;
   }).join("");
   return `<details class="recipe-panel recipe-inventory" ${recipeStockOpen ? "open" : ""}
@@ -3713,7 +3713,7 @@ function renderRecipeInventory(view) {
     <p>Check special recipes separately for requirements such as item attributes and optional ingredients.</p>
     ${rows ? `<div class="recipe-stock">${rows}</div>` : ""}
     ${recipeStockPicker ? renderRecipeStockPicker(view)
-      : '<button id="recipe-stock-add" class="btn-secondary" type="button" onclick="openRecipeStockPicker()">Add item</button>'}</details>`;
+      : '${widget.button("Add item", "openRecipeStockPicker()", { id: "recipe-stock-add" })}'}</details>`;
 }
 function renderRecipeGrids(view) {
   if (!view.stations.size) return "";
@@ -3725,28 +3725,25 @@ function renderRecipeGrids(view) {
       const item = view.byId.get(placed?.get(index));
       const label = `Row ${Math.floor(index/grid.cols)+1}, column ${index%grid.cols+1}: ${item?.name || "empty"}`;
       const title = selected ? `${label}. Place ${selected.name}` : label;
-      return `<button class="recipe-slot" type="button" data-recipe-grid-slot data-station="${escHtml(key)}" data-index="${index}"
+      return widget.slot(item ? recipeIcon(item) : '<span aria-hidden="true">+</span>', { attrs: `data-recipe-grid-slot data-station="${escHtml(key)}" data-index="${index}"
         ${item ? RECIPE_DRAG_SOURCE : ""}
         aria-label="${escHtml(title)}" ${item ? `title="${escHtml(item.name)}"` : ""}
         onclick="placeSelectedRecipeIngredient(this)" ondragover="allowRecipeDrop(event)"
         ondrop="dropRecipeIngredient(event,this)" oncontextmenu="clearRecipeSlot(event,this)"
-        onkeydown="if(event.key==='Delete'||event.key==='Backspace') clearRecipeSlot(event,this)">
-        ${item ? recipeIcon(item) : '<span aria-hidden="true">+</span>'}</button>`;
+        onkeydown="if(event.key==='Delete'||event.key==='Backspace') clearRecipeSlot(event,this)"` });
     });
     return `<section class="recipe-station" aria-label="${escHtml(grid.name)}" data-filled="${Boolean(placed?.size)}">
       <div class="recipe-station-head"><strong class="recipe-station-name">${icon}<span>${escHtml(grid.name)}</span></strong>
-        ${editMode && currentPack.stations.some(s => s.name.toLowerCase() === key) ? `<button class="btn-secondary recipe-station-edit" type="button" title="Edit this station" aria-label="${escHtml("Edit " + grid.name)}" data-station="${escHtml(key)}" onclick="editStation(this.dataset.station)">✎</button>` : ""}
-        ${placed?.size ? `<button class="btn-secondary recipe-station-clear" type="button" data-station="${escHtml(key)}"
-          aria-label="${escHtml("Clear "+grid.name+" grid")}" title="Clear grid or drop an ingredient here to remove it"
-          onclick="clearRecipeGrid(this.dataset.station)" ondragover="allowRecipeRemoval(event)" ondrop="dropRecipeRemoval(event)">×</button>` : ""}</div>
+        ${editMode && currentPack.stations.some(s => s.name.toLowerCase() === key) ? widget.button("✎", "editStation(this.dataset.station)", { class: "recipe-station-edit", title: "Edit this station", label: "Edit " + grid.name, data: { station: key } }) : ""}
+        ${placed?.size ? widget.button("×", "clearRecipeGrid(this.dataset.station)", { class: "recipe-station-clear", data: { station: key }, label: "Clear " + grid.name + " grid",
+          title: "Clear grid or drop an ingredient here to remove it", attrs: 'ondragover="allowRecipeRemoval(event)" ondrop="dropRecipeRemoval(event)"' }) : ""}</div>
       <div class="recipe-station-board">${recipeGrid({...grid,slots:cells},cell => cell)}</div></section>`;
   }).join("");
   const active = recipeGrids.size;
   return `<details class="recipe-panel recipe-stations" id="recipe-station-grids"${recipeGridOpen ? " open" : ""}>
     <summary onclick="recipeGridOpen = !this.parentElement.open">Crafting grids${active ? ` <small>(${active} active)</small>` : ""}</summary>
     <p>Select an item in the catalog or a recipe, then click slots to place it. Drag between slots to move or swap items. Right-click a filled slot or drag its item onto the × to remove it.</p>
-    ${selected ? `<div class="recipe-placement">${recipeIcon(selected)}<span>Selected <strong>${escHtml(selected.name)}</strong></span>
-      <button class="btn-secondary" type="button" onclick="clearRecipeIngredientSelection()">Clear selection</button></div>` : ""}
+    ${selected ? widget.selected(selected, "clearRecipeIngredientSelection()") : ""}
     <div class="recipe-station-list">${stations}</div></details>`;
 }
 // ==================== PACKS ====================
@@ -3789,15 +3786,15 @@ const packSize = bytes => bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB
 function renderPacks() {
   const rows = (packList || []).map(p => `<article class="pack-entry"><div><strong>${escHtml(p.game)}</strong>
       <small>v${escHtml(p.version)}${p.counts.map(c => ` · ${c.n.toLocaleString("en")} ${escHtml(c.label)}`).join("")}${p.size ? ` · ${packSize(p.size)}` : ""}</small></div>
-      <div class="pack-actions"><button class="btn-secondary" type="button" data-file="${escHtml(p.file)}" onclick="openListedPack(this.dataset.file)">Open</button>
-        <a class="btn-secondary" href="${escHtml(packBase)}${escHtml(p.file)}" download>Download</a></div></article>`).join("");
+      <div class="pack-actions">${widget.button("Open", "openListedPack(this.dataset.file)", { data: { file: p.file } })}
+        ${widget.linkButton("Download", packBase + p.file, { download: true })}</div></article>`).join("");
   const note = { loading: "Reading the packs…",
     failed: "The list of packs could not be read. It comes from the website, so it needs a connection. You can still open a pack zip from your computer." }[packListState] ||
     (packList && !packList.length ? "No packs are listed." : "");
   return `<div class="packs"><h2>Packs</h2>
     <p class="ed-hint">Ready-made checklists. Open one to use it here; Download keeps the zip. A pack you open stays in this browser.</p>
     ${note ? `<p>${note}</p>` : ""}${rows}
-    <div><button class="btn-secondary" type="button" onclick="document.getElementById('pack-file').click()">Load From File</button></div></div>`;
+    <div>${widget.button("Load From File", "document.getElementById('pack-file').click()")}</div></div>`;
 }
 async function openListedPack(file) {
   if (!/^[\w.-]+\.zip$/.test(file)) return;
@@ -3858,7 +3855,7 @@ function itemCategoryTag(name, color = itemCategoryColor(name)) {
 }
 // the top of an item's panel; the editor's preview draws the same
 function recipeItemHeading(item, preview = false) {
-  const edit = editMode && !preview ? `<button type="button" class="btn-secondary" title="Edit this catalog item" onclick="openRecipeEditor('catalog','${item.id}')">Edit</button>` : "";
+  const edit = editMode && !preview ? widget.button("Edit", `openRecipeEditor('catalog','${item.id}')`, { title: "Edit this catalog item" }) : "";
   return `<div class="recipe-item-heading">${recipeIcon(item)}<div>
     <h3${preview ? "" : ' id="recipe-detail-title" tabindex="-1"'}>${escHtml(item.name)}</h3><small>${itemCategoryTag(item.category)}</small></div>${edit}</div>
     ${item.areas?.length || item.description ? `<div class="recipe-item-about">${item.areas?.length ? `<p>Where to get it: <span class="recipe-areas">${item.areas.map(name => areaHeading(name)).join("")}</span></p>` : ""}${item.description ? `<p class="recipe-description">${escHtml(item.description)}</p>` : ""}</div>` : ""}`;
@@ -3887,11 +3884,11 @@ function recipeGrid(recipe, cell) {
     ${recipe.slots.map(cell).join("")}</div>`;
 }
 function recipeSlot(stack, byId, position = "") {
-  if (!stack) return '<span class="recipe-slot" aria-hidden="true"></span>';
+  if (!stack) return widget.emptySlot();
   const item = byId.get(stack.item);
   const label = `${position}${item.name}, quantity ${stack.qty}`;
-  return `<button type="button" class="recipe-slot" data-item="${item.id}" title="${escHtml(item.name)}" aria-label="${escHtml(label)}"
-    ${RECIPE_DRAG_SOURCE} onclick="selectRecipeItem(this.dataset.item,this)">${recipeIcon(item)}${stack.qty > 1 ? `<b aria-hidden="true">${stack.qty}</b>` : ""}</button>`;
+  return widget.slot(`${recipeIcon(item)}${stack.qty > 1 ? `<b aria-hidden="true">${stack.qty}</b>` : ""}`, { attrs: `data-item="${item.id}" title="${escHtml(item.name)}" aria-label="${escHtml(label)}"
+    ${RECIPE_DRAG_SOURCE} onclick="selectRecipeItem(this.dataset.item,this)"` });
 }
 function recipeEntry(recipe, byId, active) {
   const show = stack => recipeStackHas(stack,active) ? {...stack,item:active} : stack;
@@ -3919,12 +3916,9 @@ function renderRecipeResults({byId,matching,matchedRecipes,recipeFiltered,expand
     if (!groups.has(item.category)) groups.set(item.category,[]);
     groups.get(item.category).push(item);
   }
-  const tiles = [...groups].map(([category,items]) => `<details class="recipe-group" data-category="${escHtml(category)}"${(recipeGroupOpen.get(category) ?? expandGroups) ? " open" : ""}>
-    <summary onclick="recipeGroupOpen.set(this.parentElement.dataset.category,!this.parentElement.open)">${itemCategoryTag(category)} <small>(${items.length})</small></summary>
-    <div class="recipe-tiles">${items.map(item => `<button type="button" class="recipe-tile" data-item="${item.id}"
-      aria-pressed="${item.id === recipeSelected}" onclick="selectRecipeItem(this.dataset.item,this)"
-      ${RECIPE_DRAG_SOURCE}>
-      ${recipeIcon(item)}<span>${escHtml(item.name)}</span></button>`).join("")}</div></details>`).join("");
+  const tiles = [...groups].map(([category,items]) => widget.group(category, { count: items.length, open: recipeGroupOpen.get(category) ?? expandGroups,
+    ontoggle: "recipeGroupOpen.set(this.parentElement.dataset.category,!this.parentElement.open)",
+    body: widget.itemGrid(items.map(item => widget.tile(item, { selected: item.id === recipeSelected, onclick: "selectRecipeItem(this.dataset.item,this)" })).join("")) })).join("");
   const direction = (title,list,empty) => `<section class="recipe-direction"><h4>${title}</h4>
     ${list.length ? list.map(recipe => recipeEntry(recipe,byId,active.id)).join("") : `<p>${recipeFiltered ? "No recipes match the current filters." : empty}</p>`}</section>`;
   return `<p class="recipe-match-count" role="status">${matching.length} ${matching.length === 1 ? "item matches" : "items match"}</p>
@@ -3949,19 +3943,20 @@ function renderRecipes(view) {
 const GAME_TRIES = 6, GAME_ITEMS_MAX = 80;
 const GAME_MARKS = { green: ["✓", "right item, right place"], yellow: ["~", "used by the recipe, but in another place"], red: ["✗", "not used by the recipe"] };
 const gameRecipes = () => currentPack.recipes.filter(recipe => recipe.kind !== "special" && recipe.slots.some(Boolean) && recipe.outputs.length);
+// the recipes that make the same item at the same station in the same grid: any of them is a right answer
+const gameTwins = (answer, all) => all.filter(recipe => recipe.outputs[0].item === answer.outputs[0].item && recipe.station.toLowerCase() === answer.station.toLowerCase() &&
+  recipe.cols === answer.cols && recipe.rows === answer.rows && recipe.kind === answer.kind);
 function newGame() {
   const all = gameRecipes();
   if (!all.length) return game = null;
   const others = all.filter(recipe => recipe.outputs[0].item !== game?.item);
   const pool = others.length ? others : all;
   const answer = pool[Math.floor(Math.random()*pool.length)];
-  const same = recipe => recipe.outputs[0].item === answer.outputs[0].item && recipe.station.toLowerCase() === answer.station.toLowerCase() &&
-    recipe.cols === answer.cols && recipe.rows === answer.rows && recipe.kind === answer.kind;
   // what can be put in the grid: whatever any recipe uses, so the picker gives nothing away
   const used = new Set(all.flatMap(recipe => recipe.slots.flatMap(slot => slot ? [slot.item,...(slot.alternatives || [])] : [])));
   const names = new Map(currentPack.catalog.map(item => [item.id,item.name]));
   game = { item: answer.outputs[0].item, station: answer.station, cols: answer.cols, rows: answer.rows, kind: answer.kind || "grid",
-    candidates: all.filter(same), pool: [...used].filter(id => names.has(id)).sort((a,b) => names.get(a).localeCompare(names.get(b),undefined,{numeric:true})),
+    candidates: gameTwins(answer,all), pool: [...used].filter(id => names.has(id)).sort((a,b) => names.get(a).localeCompare(names.get(b),undefined,{numeric:true})),
     cells: Array(answer.cols*answer.rows).fill(""), marks: Array(answer.cols*answer.rows).fill(""), guesses: [], selected: "", search: "", over: false, won: false };
 }
 // marks for one guess against one recipe: "" for an empty cell
@@ -3984,9 +3979,9 @@ function gameMirror(cells, cols) {
   return cells.map((_,i) => cells[Math.floor(i/cols)*cols + cols-1 - i%cols]);
 }
 const gameSolved = (marks, recipe) => marks.every(mark => mark === "" || mark === "green") && marks.filter(Boolean).length === recipe.slots.filter(Boolean).length;
-function gameJudge(cells) {
+function gameJudge(cells, candidates = game.candidates) {
   let best = null;
-  for (const recipe of game.candidates) {
+  for (const recipe of candidates) {
     const marks = gameMarks(cells,recipe);
     const mirrored = recipe.kind === "shaped" && recipe.cols > 1 ? gameMarks(gameMirror(cells,recipe.cols),recipe) : null;
     const solved = gameSolved(marks,recipe) || Boolean(mirrored && gameSolved(mirrored,recipe));
@@ -4052,8 +4047,8 @@ function onGameSearch(value) {
 function submitGuess() {
   if (!game || game.over || !game.cells.some(Boolean)) return;
   const verdict = gameJudge(game.cells);
-  game.marks = verdict.marks;
-  game.guesses.push({ cells: [...game.cells], marks: verdict.marks });
+  game.marks = [...verdict.marks]; // the grid's lights change as you edit; the try keeps its own
+  game.guesses.push({ cells: [...game.cells], marks: [...verdict.marks] });
   game.won = verdict.solved;
   game.over = game.won || game.guesses.length >= GAME_TRIES;
   game.selected = game.over ? "" : game.selected;
@@ -4063,15 +4058,15 @@ function gameCell(id, mark, attributes = "") {
   const item = id && currentPack.catalog.find(entry => entry.id === id);
   const [glyph, meaning] = GAME_MARKS[mark] || ["", ""];
   const label = item ? `${item.name}${mark ? ": " + meaning : ""}` : "Empty";
-  return `<button type="button" class="recipe-slot game-cell${mark ? " game-" + mark : ""}" ${item ? `title="${escHtml(item.name)}"` : ""} aria-label="${escHtml(label)}" ${attributes}>${item ? recipeIcon(item) : ""}${glyph ? `<b aria-hidden="true">${glyph}</b>` : ""}</button>`;
+  return widget.slot(`${item ? recipeIcon(item) : ""}${glyph ? `<b aria-hidden="true">${glyph}</b>` : ""}`, { class: "game-cell" + (mark ? " game-" + mark : ""),
+    attrs: `${item ? `title="${escHtml(item.name)}"` : ""} aria-label="${escHtml(label)}" ${attributes}` });
 }
 function gameItemTiles() {
   const words = game.search.toLowerCase().split(/\s+/).filter(Boolean);
   const byId = new Map(currentPack.catalog.map(item => [item.id,item]));
   const found = game.pool.map(id => byId.get(id)).filter(item => words.every(word => item.name.toLowerCase().includes(word)));
-  const tiles = found.slice(0,GAME_ITEMS_MAX).map(item => `<button type="button" class="recipe-tile" data-item="${item.id}" aria-pressed="${item.id === game.selected}"
-    onclick="selectGameItem(this.dataset.item)" ${RECIPE_DRAG_SOURCE}>${recipeIcon(item)}<span>${escHtml(item.name)}</span></button>`).join("");
-  return `<div class="recipe-tiles">${tiles}</div>` + (found.length > GAME_ITEMS_MAX ? `<p class="ed-hint">Showing ${GAME_ITEMS_MAX} of ${found.length}: type to narrow the list.</p>` :
+  const tiles = found.slice(0,GAME_ITEMS_MAX).map(item => widget.tile(item, { selected: item.id === game.selected, onclick: "selectGameItem(this.dataset.item)" })).join("");
+  return widget.itemGrid(tiles, found.length > GAME_ITEMS_MAX ? `<p class="ed-hint">Showing ${GAME_ITEMS_MAX} of ${found.length}: type to narrow the list.</p>` :
     found.length ? "" : "<p>No items match.</p>");
 }
 function renderGame() {
@@ -4094,23 +4089,154 @@ function renderGame() {
       <p class="game-legend"><span class="game-green">✓ Right place</span><span class="game-yellow">~ Wrong place</span><span class="game-red">✗ Not used</span></p>
     </section>
     <div class="recipe-browser"><section class="recipe-panel recipe-catalog" aria-label="Items">
-      <label class="ed-field"><span>Find an item</span><input type="search" id="game-search" aria-label="Find an item" placeholder="Search items..." value="${escHtml(game.search)}" oninput="onGameSearch(this.value)"></label>
+      <label class="ed-field"><span>Find an item</span>${widget.search({ id: "game-search", label: "Find an item", placeholder: "Search items...", value: game.search, oninput: "onGameSearch(this.value)" })}</label>
       <div id="game-items">${gameItemTiles()}</div></section>
       <section class="recipe-panel game-board"><div class="recipe-grid game-grid" style="--cols:${game.cols}" role="group" aria-label="Your guess, ${game.cols} columns by ${game.rows} rows">${slots}</div>
         <p class="recipe-match-count" role="status">${game.over ? "Game over" : `${left} ${left === 1 ? "try" : "tries"} left`}</p>
-        <div class="ed-actions"><button type="button" class="btn-secondary" onclick="submitGuess()" ${game.over || !game.cells.some(Boolean) ? "disabled" : ""}>Guess</button>
-          <button type="button" class="btn-secondary" onclick="clearGameGrid()" ${game.over ? "disabled" : ""}>Clear Grid</button>
-          <button type="button" class="btn-secondary" onclick="startGame()">${game.over ? "Play Again" : "New Item"}</button></div>
+        <div class="ed-actions">${widget.button("Guess", "submitGuess()", { disabled: game.over || !game.cells.some(Boolean) })}
+          ${widget.button("Clear Grid", "clearGameGrid()", { disabled: game.over })}
+          ${widget.button(game.over ? "Play Again" : "New Item", "startGame()")}</div>
         ${status}${history ? `<h4>Your tries</h4><ol class="game-history">${history}</ol>` : ""}</section></div></div>`;
 }
 
+// ---- Pool: put a recipe together from a jumble of items
+// A random recipe, and a pool of 30 shuffled items: the recipe's ingredients and other items. You
+// can only use what is in the pool. Fill the recipe's grid from it and press Guess; the slots light
+// up as in Guess. An item the recipe does not use at all is crossed out in the pool. Five tries.
+const POOL_TRIES = 5, POOL_SIZE = 30;
+let poolRound = null;
+function shuffled(list) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+function newPool() {
+  const all = gameRecipes();
+  if (!all.length) return poolRound = null;
+  const others = all.filter(recipe => recipe.outputs[0].item !== poolRound?.item);
+  const from = others.length ? others : all;
+  const answer = from[Math.floor(Math.random()*from.length)];
+  const need = [...new Set(answer.slots.filter(Boolean).map(slot => slot.item))];
+  // every item the recipe would accept, and the item it makes, stay out of the jumble
+  const accepted = new Set(answer.slots.flatMap(slot => slot ? [slot.item,...(slot.alternatives || [])] : []));
+  accepted.add(answer.outputs[0].item);
+  const used = new Set(all.flatMap(recipe => recipe.slots.flatMap(slot => slot ? [slot.item] : [])));
+  const free = currentPack.catalog.map(item => item.id).filter(id => !accepted.has(id));
+  const likely = shuffled(free.filter(id => used.has(id))), rest = shuffled(free.filter(id => !used.has(id)));
+  const decoys = [...likely,...rest].slice(0,Math.max(0,POOL_SIZE - need.length));
+  const size = answer.cols*answer.rows;
+  poolRound = { item: answer.outputs[0].item, station: answer.station, recipe: answer, twins: gameTwins(answer,all), need,
+    tiles: shuffled([...need,...decoys]), cells: Array(size).fill(""), cellMarks: Array(size).fill(""), selected: "",
+    guesses: [], out: [], over: false, won: false };
+}
+function startPool() {
+  newPool();
+  render();
+}
+function togglePoolView() {
+  if (poolView) return;
+  if (typeof draft !== "undefined" && draft) {
+    if (!ed.mayLeave()) return;
+    ed.discard();
+  }
+  setRecipesView(false);
+  mindView = mapView = codesView = false;
+  poolView = true;
+  if (!poolRound || !currentPack.catalog.some(item => item.id === poolRound.item)) newPool();
+  render();
+  window.scrollTo(0,0);
+}
+function poolSelect(id) {
+  if (!poolRound || poolRound.over || poolRound.out.includes(id) || !poolRound.tiles.includes(id)) return;
+  poolRound.selected = poolRound.selected === id ? "" : id;
+  render();
+}
+function poolSetSlot(index, id) {
+  const round = poolRound;
+  if (!round || round.over || !Number.isInteger(index) || index < 0 || index >= round.cells.length || (id && (!round.tiles.includes(id) || round.out.includes(id)))) return;
+  round.cells[index] = id;
+  round.cellMarks[index] = "";
+  render();
+  document.getElementById("pool-slot-"+index)?.focus?.({preventScroll:true});
+}
+function poolPlace(index) {
+  if (poolRound?.selected && poolRound.cells[index] !== poolRound.selected) poolSetSlot(index,poolRound.selected);
+}
+function poolClearSlot(event, index) {
+  if (!poolRound || !poolRound.cells[index]) return;
+  event.preventDefault();
+  poolSetSlot(index,"");
+}
+function poolDrop(event, index) {
+  const id = event.dataTransfer.getData(RECIPE_DRAG);
+  if (!id) return;
+  event.preventDefault();
+  poolSetSlot(index,id);
+}
+function poolClearGrid() {
+  if (!poolRound || poolRound.over) return;
+  poolRound.cells.fill("");
+  poolRound.cellMarks.fill("");
+  render();
+}
+function submitPool() {
+  const round = poolRound;
+  if (!round || round.over || !round.cells.some(Boolean)) return;
+  const verdict = gameJudge(round.cells,round.twins);
+  round.cellMarks = [...verdict.marks];
+  round.guesses.push({ cells: [...round.cells], marks: [...verdict.marks] });
+  // an item that no slot of this try found a use for is not in the recipe: cross it out
+  for (const id of new Set(round.cells.filter(Boolean))) {
+    const marks = round.cells.map((cell,i) => cell === id ? verdict.marks[i] : null).filter(Boolean);
+    if (marks.every(mark => mark === "red") && !round.out.includes(id)) round.out.push(id);
+  }
+  if (round.out.includes(round.selected)) round.selected = "";
+  round.won = verdict.solved;
+  round.over = round.won || round.guesses.length >= POOL_TRIES;
+  round.selected = round.over ? "" : round.selected;
+  render();
+}
+function renderPool() {
+  if (!poolRound) return `<div class="recipe-content"><div class="recipe-panel"><p>This pack has no recipes to play with yet.</p></div></div>`;
+  const byId = new Map(currentPack.catalog.map(item => [item.id,item]));
+  const round = poolRound, target = byId.get(round.item), cols = round.recipe.cols, rows = round.recipe.rows;
+  const tiles = round.tiles.map(id => widget.tile(byId.get(id), { selected: round.selected === id, onclick: "poolSelect(this.dataset.item)",
+    disabled: round.out.includes(id) || round.over, class: round.out.includes(id) ? "game-red" : "", badge: round.out.includes(id) ? GAME_MARKS.red[0] : "",
+    title: round.out.includes(id) ? byId.get(id).name + ": " + GAME_MARKS.red[1] : "" })).join("");
+  const slots = round.cells.map((id,i) => gameCell(id,round.cellMarks[i],`id="pool-slot-${i}" onclick="poolPlace(${i})" oncontextmenu="poolClearSlot(event,${i})"
+    onkeydown="if (event.key==='Delete'||event.key==='Backspace') poolClearSlot(event,${i})" ondragover="allowRecipeDrop(event,true)" ondrop="poolDrop(event,${i})"
+    ${round.over ? "disabled" : ""}`)).join("");
+  const history = round.guesses.map((guess,n) => `<li><span class="game-try">${n+1}</span><div class="recipe-grid" style="--cols:${cols}" role="group" aria-label="Try ${n+1}">${
+    guess.cells.map((id,i) => gameCell(id,guess.marks[i],"disabled")).join("")}</div></li>`).join("");
+  const left = POOL_TRIES - round.guesses.length;
+  const status = round.won ? `<p class="game-result game-win" role="status">Crafted it in ${round.guesses.length} ${round.guesses.length === 1 ? "try" : "tries"}!</p>`
+    : round.over ? `<p class="game-result game-lose" role="status">Out of tries. This is how it is made:</p>${recipeEntry(round.recipe,byId,round.item)}` : "";
+  return `<div class="recipe-content game"><section class="recipe-panel game-head">
+      <h2>Make It From the Pool</h2>
+      <div class="recipe-result">${recipeIcon(target)}<span>How do you make <strong>${escHtml(target.name)}</strong> from these ${round.tiles.length} items?</span></div>
+      <p class="ed-hint">Made at ${escHtml(round.station || "No station specified")}, in a grid of ${cols} × ${rows}${round.recipe.kind === "unordered" ? ", in any order" : ""}. Only these items can be used, and some are not in the recipe at all. Pick an item, click a slot to place it, then press Guess.</p>
+      <p class="game-legend"><span class="game-green">✓ Right place</span><span class="game-yellow">~ Wrong place</span><span class="game-red">✗ Not used</span></p>
+    </section>
+    <section class="recipe-panel">
+      <div id="pool-items">${widget.itemGrid(tiles)}</div>
+      <div class="recipe-grid game-grid" style="--cols:${cols}" role="group" aria-label="Your guess, ${cols} columns by ${rows} rows">${slots}</div>
+      <p class="recipe-match-count" role="status">${round.over ? "Game over" : `${left} ${left === 1 ? "try" : "tries"} left`}</p>
+      <div class="ed-actions">${widget.button("Guess", "submitPool()", { disabled: round.over || !round.cells.some(Boolean) })}
+        ${widget.button("Clear Grid", "poolClearGrid()", { disabled: round.over })}
+        ${widget.button(round.over ? "Play Again" : "New Recipe", "startPool()")}</div>
+      ${status}${history ? `<h4>Your tries</h4><ol class="game-history">${history}</ol>` : ""}</section></div>`;
+}
+
 function renderSectionControls(recipeData) {
-  const elsewhere = recipesView || packsView || gameView; // a section other than the checklist
+  const elsewhere = recipesView || packsView || gameView || poolView; // a section other than the checklist
   for (const id of ["checklist-actions","checklist-checks","checklist-badge","total-count","quick-codes","checklist-edit-tabs"])
     document.getElementById(id).hidden = elsewhere;
   document.getElementById("recipe-edit-tabs").hidden = !recipesView;
-  document.getElementById("search").hidden = packsView || gameView;
-  document.getElementById("edit-button").hidden = packsView || gameView;
+  document.getElementById("search").hidden = packsView || gameView || poolView;
+  document.getElementById("edit-button").hidden = packsView || gameView || poolView;
   // the zip holds the checklist and the recipes together, so in Recipes the buttons name the whole pack
   for (const [id, verb] of [["load-pack","Load"],["export-pack","Export"],["new-pack","New"]])
     document.getElementById(id).textContent = `${verb} ${elsewhere ? "Pack" : "Checklist"}`;
@@ -4119,10 +4245,11 @@ function renderSectionControls(recipeData) {
   if (recipeData) document.getElementById("recipe-filter-options").innerHTML = renderRecipeFilters(recipeData);
   document.getElementById("checklist-view").ariaPressed = String(!elsewhere);
   // Recipes has two parts beside the Edit button: the catalog to browse, and the Guess game
-  document.getElementById("recipe-subnav").hidden = !(recipesView || gameView) || !gameRecipes().length;
-  document.getElementById("browse-view").ariaPressed = String(!gameView);
+  document.getElementById("recipe-subnav").hidden = !(recipesView || gameView || poolView) || !gameRecipes().length;
+  document.getElementById("browse-view").ariaPressed = String(recipesView);
+  document.getElementById("pool-view").ariaPressed = String(poolView);
   document.getElementById("game-view").ariaPressed = String(gameView);
-  document.getElementById("recipes-view").ariaPressed = String(recipesView || gameView); // Guess is part of Recipes
+  document.getElementById("recipes-view").ariaPressed = String(recipesView || gameView || poolView); // the games are part of Recipes
   document.getElementById("packs-view").ariaPressed = String(packsView);
 }
 
@@ -4156,7 +4283,7 @@ function render() {
   stickEditBar();
   document.getElementById("pack-state").textContent = packDirty ? "• edited, not exported" : "";
   const app = document.getElementById("app");
-  app.innerHTML = packsView ? renderPacks() : gameView ? renderGame() : recipeData ? renderRecipes(recipeData) : (mapView ? renderMap : codesView ? renderCodes : renderChecklist)(readFilters());
+  app.innerHTML = packsView ? renderPacks() : gameView ? renderGame() : poolView ? renderPool() : recipeData ? renderRecipes(recipeData) : (mapView ? renderMap : codesView ? renderCodes : renderChecklist)(readFilters());
   if (mindFullscreen(app) && !app.querySelector(".mind-viewport")) exitMindFullscreen(app);
   if (mindView) {
     sizeMind();
@@ -4655,7 +4782,7 @@ const PREVIEWS = {
     const card = d.editing && GEAR_TO_CARD[d.editing];
     const how = card ? gearSourceText(d.editing) : d.how;
     return `<div class="inv-group-title">${escHtml(d.group || "(no group yet)")}</div>
-      <div class="inv-item"><input type="checkbox" /><span class="inv-text"><span class="inv-label">${escHtml(d.label || "(no name yet)")}</span><span class="inv-how">${escHtml(how || "")}</span></span></div>`;
+      <div class="inv-item">${widget.check()}<span class="inv-text"><span class="inv-label">${escHtml(d.label || "(no name yet)")}</span><span class="inv-how">${escHtml(how || "")}</span></span></div>`;
   },
   category(d) {
     return `<div class="section-title"><span>${escHtml(d.title || "(no title yet)")}</span></div>
@@ -4749,20 +4876,12 @@ const combo = {
     // manual: only a click or Enter takes a choice, never just leaving the box
     // icons: the values are catalog item ids, and each choice shows that item's icon
     const n = combos.push({ pairs, value, path, free, apply, manual, seed, icons, shown: [], active: -1 }) - 1;
-    const text = combo.text(combos[n]);
-    const box = `<div class="combo${icons ? " has-icons" : ""}"><input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" aria-label="${escHtml(label)}" value="${escHtml(text)}" data-combo="${n}" data-path="${path}" ${disabled ? "disabled" : ""} ${title ? `title="${escHtml(title)}"` : ""}
-      onfocus="combo.open(this)" onclick="combo.open(this)" oninput="combo.type(this)" onkeydown="combo.key(event, this)" onblur="combo.leave(this)" /><div class="combo-list" role="listbox" onmousedown="event.preventDefault()" hidden></div>${icons ? `<span class="combo-icon" aria-hidden="true">${combo.iconOf(value)}</span>` : ""}</div>`;
-    return box;
-  },
-  // the icon of a catalog item, or nothing for "no item"
-  iconOf(id) {
-    const item = id && currentPack.catalog.find(entry => entry.id === id);
-    return item ? recipeIcon(item) : "";
+    return widget.comboBox({ label, text: combo.text(combos[n]), value, icons, disabled, title, attrs: `data-combo="${n}" data-path="${path}"` });
   },
   // keeps the icon beside the box in step with the choice
   syncIcon(input, box) {
     const mark = box.icons && input.parentElement?.querySelector?.(".combo-icon");
-    if (mark) mark.innerHTML = combo.iconOf(box.value);
+    if (mark) mark.innerHTML = widget.itemIcon(box.value);
   },
   field(label, pairs, value, options) {
     return `<div class="ed-field"><span>${label}</span>${combo.html(label, pairs, value, options)}</div>`;
@@ -4792,7 +4911,7 @@ const combo = {
   draw(input) {
     const box = combo.of(input), list = input.nextElementSibling;
     list.innerHTML = box.shown.map(([v, text], n) =>
-      `<div class="combo-option${n === box.active ? " active" : ""}${box.icons ? " with-icon" : ""}" role="option" aria-selected="${v === box.value}" onclick="combo.choose(this.parentElement.previousElementSibling, ${n})">${box.icons ? `${combo.iconOf(v)}<span>${escHtml(text)}</span>` : escHtml(text)}</div>`).join("") ||
+      `<div class="combo-option${n === box.active ? " active" : ""}${box.icons ? " with-icon" : ""}" role="option" aria-selected="${v === box.value}" onclick="combo.choose(this.parentElement.previousElementSibling, ${n})">${box.icons ? `${widget.itemIcon(v)}<span>${escHtml(text)}</span>` : escHtml(text)}</div>`).join("") ||
       `<div class="combo-none">${box.free ? "New: it is used as typed" : "Nothing matches"}</div>`;
     list.hidden = false;
     input.setAttribute("aria-expanded", "true");
@@ -4877,7 +4996,7 @@ const combo = {
 };
 
 // ---- the lists under the gear, category and code forms
-const edFind = () => `<div class="ed-field"><input type="text" aria-label="Filter by name" placeholder="Filter by name..." value="${escHtml(draft.find.name)}" oninput="ed.find('name', this.value)" /></div>`;
+const edFind = () => `<div class="ed-field">${widget.search({ label: "Filter by name", placeholder: "Filter by name...", value: draft.find.name, oninput: "ed.find('name', this.value)" })}</div>`;
 const edEntry = (name, note, edit, remove) => `<div class="ed-row ed-entry"><span class="ed-name">${escHtml(name)}${note}</span>${edButton("Edit", edit)}${edButton("Delete", remove)}</div>`;
 const edGroup = (title, rows) => `<div class="inv-group-title">${escHtml(title)} (${rows.length})</div>${rows.join("")}`;
 const named = (text, find) => text.toLowerCase().includes(find.name.trim().toLowerCase());
@@ -4927,9 +5046,9 @@ const LISTS = {
 
 // ---- the forms. Every value put into them is escaped.
 const edField = (label, path, value, extra = "") =>
-  `<label class="ed-field"><span>${label}</span><input type="text" value="${escHtml(value)}" data-path="${path}" oninput="ed.set(this.dataset.path, this.value)" ${extra} /></label>`;
+  `<label class="ed-field"><span>${label}</span>${widget.text({ value, path, attrs: extra })}</label>`;
 const edArea = (label, path, value) =>
-  `<div class="ed-field"><label class="ed-field"><span>${label}</span><textarea rows="2" data-path="${path}" oninput="ed.set(this.dataset.path, this.value)">${escHtml(value)}</textarea></label>${edButton("Link", "ed.link(this)", 'title="Link to another card" style="align-self:flex-start"')}</div>${edPicker(path)}`;
+  `<div class="ed-field"><label class="ed-field"><span>${label}</span>${widget.textarea({ value, path })}</label>${edButton("Link", "ed.link(this)", 'title="Link to another card" style="align-self:flex-start"')}</div>${edPicker(path)}`;
 // The picker under the box whose "Link" or "Code" button was pressed
 function edPicker(path) {
   if (!draft.linking || draft.linking.path !== path) return "";
@@ -4960,21 +5079,21 @@ const dotAt = ([h, s]) => `left:${(50 + 50 * s * Math.cos(h * Math.PI / 180)).to
 function edColor(color, optional) {
   const open = Boolean(draft.wheelOpen);
   const hex = hexOf(color), hsv = hex ? hexHsv(hex) : [0, 0, 1], rgb = rgbOf(hex);
-  const part = (name, n) => `<label class="ed-part">${name}<input type="number" class="ed-rgb" min="0" max="255" inputmode="numeric" aria-label="${["Red", "Green", "Blue"][n]}" value="${rgb[n]}" oninput="ed.typeRgb(this)" /></label>`;
+  const part = (name, n) => `<label class="ed-part">${name}${widget.number({ class: "ed-rgb", min: 0, max: 255, step: null, value: rgb[n], label: ["Red", "Green", "Blue"][n], oninput: "ed.typeRgb(this)" })}</label>`;
   return `<div class="ed-field ed-color"><span>Colour</span>
     <div class="ed-row ed-values">
-      <button type="button" class="ed-swatch" title="Choose on a colour wheel" aria-label="Choose on a colour wheel" aria-expanded="${open}" onclick="ed.toggleWheel(this)" style="background:${hex || "transparent"}">${hex ? "" : "+"}</button>
-      <input type="text" class="ed-hex" aria-label="Hex code" placeholder="#rrggbb" maxlength="7" spellcheck="false" autocomplete="off" value="${hex}" oninput="ed.typeColor(this)" onblur="ed.leaveColor(this)" />
+      ${widget.button(hex ? "" : "+", "ed.toggleWheel(this)", { kind: "none", class: "ed-swatch", title: "Choose on a colour wheel", label: "Choose on a colour wheel", expanded: open, attrs: `style="background:${hex || "transparent"}"` })}
+      ${widget.text({ class: "ed-hex", label: "Hex code", placeholder: "#rrggbb", maxlength: 7, value: hex, oninput: "ed.typeColor(this)", attrs: 'spellcheck="false" autocomplete="off" onblur="ed.leaveColor(this)"' })}
       ${part("R", 0)}${part("G", 1)}${part("B", 2)}
     </div>
     <div class="ed-wheel"${open ? "" : " hidden"}>
       <div class="wheel" role="img" aria-label="Colour wheel" style="--dark:${(1 - hsv[2]).toFixed(2)}" onpointerdown="this.setPointerCapture(event.pointerId); ed.wheel(event, this)" onpointermove="if (event.buttons) ed.wheel(event, this)"><span class="wheel-dot" style="${dotAt(hsv)}"${hex ? "" : " hidden"}></span></div>
-    <label class="ed-part">Brightness<input type="range" class="ed-shade" min="0" max="100" value="${Math.round(hsv[2] * 100)}" oninput="ed.shade(this)" /></label>
+    <label class="ed-part">Brightness${widget.range({ class: "ed-shade", min: 0, max: 100, value: Math.round(hsv[2] * 100), oninput: "ed.shade(this)" })}</label>
     </div>
-    ${optional ? `<div class="ed-row"><button type="button" class="btn-secondary ed-clear" onclick="ed.clearColor()"${color ? "" : " hidden"}>No colour</button><span class="ed-hint ed-none"${color ? " hidden" : ""}>No colour</span></div>` : ""}
+    ${optional ? `<div class="ed-row">${widget.button("No colour", "ed.clearColor()", { class: "ed-clear", hidden: !color })}<span class="ed-hint ed-none"${color ? " hidden" : ""}>No colour</span></div>` : ""}
   </div>`;
 }
-const edButton = (text, action, extra = "") => `<button type="button" class="btn-secondary" onclick="${action}" ${extra}>${text}</button>`;
+const edButton = (text, action, extra = "") => widget.button(text, action, { attrs: extra });
 const edTitle = text => `<div class="ed-title"><h2>${text}</h2>${edButton("Close", "ed.close()")}</div>`;
 // what a card can wait for: another card, or an item
 const reqPairs = self => [["", "— choose —"], ...cardPairs().filter(([id]) => id !== self).map(([id, text]) => [id, "Card: " + text]), ...gearPairs().slice(1)];
@@ -5023,9 +5142,9 @@ function recipeEditorList(kind, label) {
 function numberStepper(label, value, min, max, input) {
   const lower = label.toLowerCase();
   return `<div class="recipe-number"><span>${label}</span><div class="recipe-stock-stepper number-stepper" role="group" aria-label="${label}">
-    <button class="recipe-stock-step" type="button" aria-label="Decrease ${lower}" aria-disabled="${Number(value) <= min}" onclick="stepNumber(this,-1)">−</button>
+    ${widget.button("−", "stepNumber(this,-1)", { kind: "step", label: `Decrease ${lower}`, attrs: `aria-disabled="${Number(value) <= min}"` })}
     ${input}
-    <button class="recipe-stock-step" type="button" aria-label="Increase ${lower}" aria-disabled="${Number(value) >= max}" onclick="stepNumber(this,1)">+</button></div></div>`;
+    ${widget.button("+", "stepNumber(this,1)", { kind: "step", label: `Increase ${lower}`, attrs: `aria-disabled="${Number(value) >= max}"` })}</div></div>`;
 }
 function stepNumber(button, change) {
   const box = button.parentElement, input = box.querySelector("input");
@@ -5041,11 +5160,10 @@ function stepNumber(button, change) {
   (input.oninput || input.onchange)?.call(input);
 }
 function recipeDimensions(d) {
-  const clear = d.slots.some(cell => cell.item) ? `<button class="btn-secondary recipe-station-clear" type="button" aria-label="Clear ingredient grid"
-    title="Clear the grid, or drop an ingredient here to remove it" onclick="clearEditorGrid()" ondragover="allowEditorRemoval(event)" ondrop="dropEditorRemoval(event)">×</button>` : "";
+  const clear = d.slots.some(cell => cell.item) ? widget.button("×", "clearEditorGrid()", { class: "recipe-station-clear", label: "Clear ingredient grid",
+    title: "Clear the grid, or drop an ingredient here to remove it", attrs: 'ondragover="allowEditorRemoval(event)" ondrop="dropEditorRemoval(event)"' }) : "";
   return `<div class="recipe-dims">${[["Columns","cols"],["Rows","rows"]].map(([label,key]) =>
-    numberStepper(label,d[key],1,RECIPE_GRID_MAX,`<input type="number" inputmode="numeric" min="1" max="${RECIPE_GRID_MAX}" step="1" value="${d[key]}"
-       aria-label="${label}" onchange="resizeRecipeGrid('${key}',this)">`)).join("")}${clear}</div>`;
+    numberStepper(label,d[key],1,RECIPE_GRID_MAX,widget.number({ min: 1, max: RECIPE_GRID_MAX, value: d[key], label, onchange: `resizeRecipeGrid('${key}',this)` }))).join("")}${clear}</div>`;
 }
 function resizedRecipeSlots(recipe, rows, cols) {
   return Array.from({length:rows*cols},(_,i) => {
@@ -5106,8 +5224,7 @@ function editorCatalog() {
   const categories = [...new Set(all.map(item => item.category))].sort();
   if (f.category && !categories.includes(f.category)) f.category = "";
   return `<aside class="recipe-panel recipe-catalog ed-catalog" aria-label="Item catalog">
-    <div class="ed-field"><input type="text" aria-label="Filter items" placeholder="Filter items by name or category..." value="${escHtml(f.name)}"
-      oninput="filterEditorItems('name',this.value)" /></div>
+    <div class="ed-field">${widget.search({ label: "Filter items", placeholder: "Filter items by name or category...", value: f.name, oninput: "filterEditorItems('name',this.value)" })}</div>
     ${combo.field("Category", countedPairs("All Categories", categories, all.map(item => item.category)), f.category, { apply: value => filterEditorItems("category", value) })}
     <p class="ed-hint">Click an item to select it, then click slots to place it. You can also drag an item onto a slot.</p>
     <div id="ed-items">${editorItemTiles()}</div></aside>`;
@@ -5118,17 +5235,15 @@ function editorItemTiles() {
     .filter(item => matchesRecipeSearch(item, query) && (!f.category || item.category === f.category));
   const picked = currentPack.catalog.find(item => item.id === f.selected);
   if (!picked) f.selected = "";
-  const bar = picked ? `<div class="recipe-placement">${recipeIcon(picked)}<span>Selected <strong>${escHtml(picked.name)}</strong></span>
-    <button class="btn-secondary" type="button" onclick="selectEditorItem('${picked.id}')">Clear selection</button></div>` : "";
+  const bar = picked ? widget.selected(picked, `selectEditorItem('${picked.id}')`) : "";
   if (!items.length) return bar + "<p>No items match.</p>";
   const groups = new Map();
   for (const item of items) groups.set(item.category, [...(groups.get(item.category) || []), item]);
   const expand = Boolean(query || f.category);
   return bar + `<p class="recipe-match-count" role="status">${items.length} ${items.length === 1 ? "item matches" : "items match"}</p>` +
-    [...groups].map(([category, list]) => `<details class="recipe-group" data-category="${escHtml(category)}"${(f.open.get(category) ?? expand) ? " open" : ""}>
-    <summary onclick="draft.items.open.set(this.parentElement.dataset.category,!this.parentElement.open)">${itemCategoryTag(category)} <small>(${list.length})</small></summary>
-    <div class="recipe-tiles">${list.map(item => `<button type="button" class="recipe-tile" data-item="${item.id}" aria-pressed="${item.id === f.selected}" onclick="selectEditorItem(this.dataset.item)" ${RECIPE_DRAG_SOURCE}>
-      ${recipeIcon(item)}<span>${escHtml(item.name)}</span></button>`).join("")}</div></details>`).join("");
+    [...groups].map(([category, list]) => widget.group(category, { count: list.length, open: f.open.get(category) ?? expand,
+    ontoggle: "draft.items.open.set(this.parentElement.dataset.category,!this.parentElement.open)",
+    body: widget.itemGrid(list.map(item => widget.tile(item, { selected: item.id === f.selected, onclick: "selectEditorItem(this.dataset.item)" })).join("")) })).join("");
 }
 // one click selects an item, like in Recipes; another click on it lets go
 function selectEditorItem(id) {
@@ -5219,8 +5334,7 @@ function editRecipeSlot(index, value) {
   }
 }
 function recipeQuantity(path, value) {
-  return numberStepper("Quantity",value,1,999,`<input type="number" inputmode="numeric" min="1" max="999" step="1" value="${escHtml(value)}"
-    aria-label="Quantity" data-path="${path}" oninput="ed.set(this.dataset.path,this.value)">`);
+  return numberStepper("Quantity",value,1,999,widget.number({ min: 1, max: 999, value, label: "Quantity", path, oninput: "ed.set(this.dataset.path,this.value)" }));
 }
 function clearRecipeAlternatives(path, cell) {
   return cell.alternatives?.length ?
@@ -5277,9 +5391,9 @@ const FORMS = {
           <div class="ed-field">${combo.html("Area (type to search)", asPairs(areaNames()), a, { path: `areas.${n}` })}</div>
           ${edButton("✕", `ed.remove('areas', ${n})`, 'title="Remove this area"')}
         </div>`).join("")}${edButton("+ Area", "ed.add('areas', 'area')")}${areaNames().length ? "" : `<p class="ed-hint">Add an area first, with the <b>Areas</b> button.</p>`}</fieldset>
-      <label class="ed-field"><span>Description (optional)</span><textarea rows="3" maxlength="500" data-path="description" oninput="ed.set(this.dataset.path, this.value)">${escHtml(d.description)}</textarea></label>
+      <label class="ed-field"><span>Description (optional)</span>${widget.textarea({ rows: 3, maxlength: 500, path: "description", value: d.description })}</label>
       <div class="ed-row">${recipeIcon({name:d.name || "?",icon:d.icon})}
-        <label class="ed-field"><span>Icon (optional)</span><input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onchange="uploadRecipeIcon(this)"></label>
+        ${widget.upload("Icon (optional)", ".png,.jpg,.jpeg,.webp,.gif", "uploadRecipeIcon(this)")}
         ${d.icon ? edButton("Remove icon","ed.set('icon','');ed.draw()") : ""}</div>
       <div class="ed-actions">${edButton("Save item","ed.save()")}${edButton("Cancel","ed.close()")}</div>
       ${recipeEditorList("catalog","Items")}`;
@@ -5291,11 +5405,11 @@ const FORMS = {
     const pairs = recipeItemPairs(), index = draft.slot || 0;
     const cell = (_,i) => {
       const {label,name,content} = editorRecipeSlot(d,i);
-      return `<button type="button" class="recipe-slot" id="recipe-editor-slot-${i}" aria-pressed="${index===i}"
+      return widget.slot(content, { attrs: `id="recipe-editor-slot-${i}" aria-pressed="${index===i}"
         aria-label="${escHtml(label)}" title="${escHtml(name)}" onclick="chooseRecipeSlot(${i})"
         data-editor-slot="${i}" ${d.slots[i].item ? 'draggable="true" ondragstart="startRecipeDrag(event,this)"' : ""}
         oncontextmenu="clearEditorSlot(event,${i})" onkeydown="if(event.key==='Delete'||event.key==='Backspace') clearEditorSlot(event,${i})"
-        ondragover="allowRecipeDrop(event)" ondrop="dropEditorSlot(event,${i})">${content}</button>`;
+        ondragover="allowRecipeDrop(event)" ondrop="dropEditorSlot(event,${i})"` });
     };
     const outputs = d.outputs.map((entry,i) => `<div class="ed-row" data-editor-result="${i}"
       ondragover="if (allowRecipeDrop(event,true)) this.classList.add('drop-ready')"
@@ -5328,7 +5442,7 @@ const FORMS = {
       </div>`).join("");
     const steps = d.steps.map((s, n) => `<div class="ed-step">
         <span class="step-num">${n + 1}.</span>
-        <textarea rows="2" aria-label="Step ${n + 1}" data-path="steps.${n}.text" oninput="ed.set(this.dataset.path, this.value)">${escHtml(s.text)}</textarea>
+        ${widget.textarea({ label: `Step ${n + 1}`, path: `steps.${n}.text`, value: s.text })}
         ${edButton("Spoiler", "ed.spoiler(this)", 'title="Hide the selected text"')}
         ${edButton("Link", "ed.link(this)", 'title="Link to another card"')}
         ${edButton("Code", "ed.link(this, 'code')", 'title="Put in a code from this area, hidden"')}
@@ -5392,14 +5506,13 @@ const FORMS = {
       <div id="ed-list">${LISTS.area(draft.find)}</div>`;
   },
   station(d) {
-    const size = (label, key) => numberStepper(label, d[key], 1, RECIPE_GRID_MAX, `<input type="number" inputmode="numeric" min="1" max="${RECIPE_GRID_MAX}" step="1" value="${escHtml(d[key])}"
-      aria-label="${label}" oninput="ed.set('${key}', this.value)">`);
+    const size = (label, key) => numberStepper(label, d[key], 1, RECIPE_GRID_MAX, widget.number({ min: 1, max: RECIPE_GRID_MAX, value: d[key], label, oninput: `ed.set('${key}', this.value)` }));
     return `${edTitle("Stations")}
       <fieldset><legend>${d.editing ? "Change station" : "Add station"}</legend>
         ${edField("Name (a crafting table, a furnace…)", "name", d.name, 'maxlength="120"')}
         <div class="recipe-dims">${size("Columns", "cols")}${size("Rows", "rows")}</div>
         <div class="ed-row">${draftStationIcon(d)}
-          <label class="ed-field"><span>Upload an icon (optional)</span><input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onchange="uploadRecipeIcon(this)"></label>
+          ${widget.upload("Upload an icon (optional)", ".png,.jpg,.jpeg,.webp,.gif", "uploadRecipeIcon(this)")}
           ${d.icon || d.item ? edButton("Remove icon", "ed.set('icon','');ed.set('item','');ed.draw()") : ""}</div>
         ${currentPack.catalog.some(item => item.icon) ? combo.field("Icon from the catalog", currentPack.catalog.filter(item => item.icon)
           .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map(item => [item.id, `${item.name} · ${item.category}`]), d.item,
@@ -5456,7 +5569,7 @@ const FORMS = {
       ${edField("Game name", "game", d.game)}
       ${edField("Checklist version", "version", d.version)}
       ${edField("Export file name (a-z, 0-9, -)", "exportName", d.exportName)}
-      <label class="filter-toggle"><input type="checkbox" ${d.coloredLines ? "checked" : ""} onchange="ed.set('coloredLines', this.checked)" /><span>Colour the dividing lines with the area colour</span></label>
+      ${widget.toggle("Colour the dividing lines with the area colour", { checked: d.coloredLines, onchange: "ed.set('coloredLines', this.checked)" })}
       <div class="ed-actions">${edButton("Save settings", "ed.save()")}${edButton("Cancel", "ed.close()")}</div>`;
   }
 };

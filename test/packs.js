@@ -695,12 +695,12 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   // ---- editing happens on the page: no popup, a Cards button, Add Card on each section
   use(example());
   T.applyImport({ app: "example-game-checklist", ui: { ownedOnly: false } });
-  assert(!html.includes(">Add Card</button>\n      <button") && /id="tab-card"[^>]*>Cards<\/button>/.test(html), "the bar says Cards");
+  assert(!html.includes(">Add Card</button>\n      <button") && /id="tab-card"[^>]*>Cards<\/button>/.test(el("edit-bar").innerHTML), "the bar says Cards");
   assert(!/\.editor \{[^}]*position: fixed/.test(html), "the editor is part of the page");
   assert(!app().includes(">Add Card</button>"), "no Add Card outside edit mode");
   ed.toggle();
   assert.strictEqual((app().match(/>Add Card<\/button>/g) || []).length, 3, "one on each area");
-  assert(app().includes('data-key="Example Annex" onclick="ed.addCard(this.dataset.key)"'));
+  assert(/onclick="ed\.addCard\(this\.dataset\.key\)" data-key="Example Annex"/.test(app()));
   ed.addCard("Example Annex");
   assert.strictEqual(E.state().draft.data.area, "Example Annex", "the area is filled in");
   assert.deepStrictEqual([el("editor").style.display, el("app").style.display], ["block", "none"], "the form replaces the cards");
@@ -872,7 +872,7 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   ed.save();
   assert.strictEqual(pack().areas[0].color, "#ffbbcc");
   ed.open("category"); ed.pick("key");
-  assert(sheet().includes('value="#facc15" oninput="ed.typeColor'), "a named colour shows its code");
+  assert(/value="#facc15"[^>]*oninput="ed\.typeColor/.test(sheet()), "a named colour shows its code");
   ui = fakeColor(); ui.parts[".ed-hex"].value = "#facc15"; ed.leaveColor(ui.parts[".ed-hex"]);
   assert.strictEqual(colour(), "gold", "leaving it untouched keeps the name");
   ed.close(); ed.toggle();
@@ -911,7 +911,8 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
 
   // ---- the filters use the same box, over the select that holds their value
   for (const id of ["type-filter", "area-filter", "status-filter", "sort-mode", "group-mode"]) {
-    assert(html.includes('data-select="' + id + '"') && html.includes('<select hidden id="' + id + '"'), id + " has a box");
+    const built = el("filter-controls").innerHTML;
+    assert(built.includes('data-select="' + id + '"') && built.includes('<select hidden id="' + id + '"'), id + " has a box");
   }
   const changes = [];
   ctx.Event = class { constructor(type) { this.type = type; } };
@@ -1125,8 +1126,8 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   call("setRecipeStock('item-3',1)");
   call("setRecipeFilter('station','station:cutter')");
   assert.deepStrictEqual(recipeTiles(),[],"the cutter recipe needs two sticks");
-  assert.match(app(),/aria-label="Decrease quantity of Stick" aria-disabled="true"/);
-  assert.match(app(),/aria-label="Increase quantity of Stick" aria-disabled="false"/);
+  assert.match(app(),/aria-label="Decrease quantity of Stick"[^>]*aria-disabled="true"/);
+  assert.match(app(),/aria-label="Increase quantity of Stick"[^>]*aria-disabled="false"/);
   call("stepRecipeStock('item-3',-1)");
   assert.equal(call("recipeStock.get('item-3')"),1);
   call("stepRecipeStock('item-3',1)");
@@ -1260,7 +1261,7 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
     if (E.state().editMode) E.ed.toggle();
     assert(!app().includes("editStation("),"no station Edit button outside edit mode");
     E.ed.toggle();
-    assert.match(app(),/data-station="crafting table" onclick="editStation\(this\.dataset\.station\)">✎<\/button>/,"edit mode puts an Edit button on each crafting grid");
+    assert.match(app(),/onclick="editStation\(this\.dataset\.station\)" data-station="crafting table">✎<\/button>/,"edit mode puts an Edit button on each crafting grid");
     call("editStation")("crafting table");
     assert.deepStrictEqual([E.state().draft.kind,E.state().draft.data.editing],["station","Crafting table"],"which opens that station in the Stations form");
     E.ed.close(); E.ed.toggle();
@@ -1390,6 +1391,7 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
     assert(/game-yellow/.test(app()) && /game-green/.test(app()) && /game-red/.test(app()), "the grid lights up");
     call("setGameSlot")(0,"");
     assert.equal(g().marks[0],"","changing a slot clears its light");
+    assert.deepStrictEqual(g().guesses[0].marks.slice(0,3),["yellow","green","red"],"and a try already made keeps its lights");
     call("clearGameSlot")({preventDefault() {}},1);
     assert.equal(g().cells[1],"","right click empties a slot");
     call("clearGameGrid")();
@@ -1417,6 +1419,58 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
     call("toggleGameView()"); call("returnToCards()");
     assert.deepStrictEqual([call("gameView"),el("search").hidden],[false,false],"back to the checklist");
     call("Math.random = globalThis.__random");
+  }
+  // the Pool game: make a recipe from a jumble of items, in five tries
+  {
+    use(demo);
+    call("returnToCards()");
+    call("globalThis.__random = Math.random");
+    call("Math.random = () => 0.99"); // the last recipe: the pickaxe, and no shuffling
+    call("togglePoolView()");
+    const r = () => plain(call("poolRound"));
+    assert.deepStrictEqual([call("poolView"),r().item,r().cells.length,r().tiles.slice().sort(),el("search").hidden,el("pool-view").ariaPressed,el("recipes-view").ariaPressed,el("browse-view").ariaPressed],
+      [true,"item-5",9,["item-1","item-2","item-3","item-4"],true,"true","true","false"],
+      "Pool opens a round: the grid, and a jumble of the ingredients and other items, none of them the result");
+    assert(app().includes("Wooden Pickaxe") && app().includes("grid of 3 × 3") && app().includes("from these 4 items"), "it names the item and the grid, not the answer");
+    call("poolSelect")("item-5");
+    assert.equal(r().selected,"","only an item in the pool can be chosen");
+    call("poolSelect")("item-1"); call("poolPlace")(0);
+    call("poolSelect")("item-2"); call("poolPlace")(1); call("poolPlace")(3);
+    call("poolSelect")("item-3"); call("poolPlace")(4);
+    call("submitPool")();
+    assert.deepStrictEqual(r().cellMarks.slice(0,5),["red","green","","yellow","green"],"the grid lights up: the log is not used, a plank is right, a plank is in the wrong place, the stick is right");
+    assert.deepStrictEqual([r().out,r().guesses.length,r().won],[["item-1"],1,false],"an item no slot used is crossed out in the pool");
+    assert(/game-red/.test(el("pool-items").innerHTML) || /game-red/.test(app()), "and shows red there");
+    call("poolSelect")("item-1");
+    assert.equal(r().selected,"item-3","a crossed out item cannot be chosen");
+    call("poolSetSlot")(0,"");
+    assert.deepStrictEqual(r().guesses[0].marks.slice(0,5),["red","green","","yellow","green"],"a try already made keeps its lights");
+    call("poolSetSlot")(2,"item-1");
+    assert.equal(r().cells[2],"","a crossed out item cannot be placed");
+    call("poolClearSlot")({preventDefault() {}},1);
+    assert.equal(r().cells[1],"","right click empties a slot");
+    call("poolClearGrid")();
+    for (const [i,id] of [[0,"item-2"],[1,"item-2"],[2,"item-2"],[4,"item-3"],[7,"item-3"]]) call("poolSetSlot")(i,id);
+    call("submitPool")();
+    assert.deepStrictEqual([r().won,r().over,r().guesses.length],[true,true,2],"the right grid wins");
+    assert(app().includes("Crafted it in 2 tries"));
+    call("startPool()");
+    assert.deepStrictEqual([r().over,r().guesses.length,r().out],[false,0,[]],"Play Again starts again");
+    for (let n = 0; n < 5; n++) { call("poolSetSlot")(0,r().need[0]); call("submitPool")(); }
+    assert.deepStrictEqual([r().over,r().won,r().guesses.length],[true,false,5],"five wrong tries end the round");
+    assert(app().includes("Out of tries") && app().includes("recipe-entry"), "and the recipe is shown");
+    // a bigger jumble
+    const big = plain(demo);
+    for (let n = 10; n < 22; n++) big.catalog.push({id:"item-" + n,name:"Spare " + n,category:"Parts"});
+    use(big);
+    call("togglePoolView()"); call("startPool()");
+    assert(r().tiles.length >= 16 && r().tiles.length <= 30 && !r().tiles.includes(r().item) && r().need.every(id => r().tiles.includes(id)),
+      "the jumble holds the ingredients and other items, never the result");
+    call("toggleRecipesView()");
+    assert.deepStrictEqual([call("poolView"),call("recipesView")],[false,true],"Browse goes back to the catalog");
+    call("returnToCards()");
+    call("Math.random = globalThis.__random");
+    use(demo);
   }
   // saving a recipe that widens a station keeps the ingredients you placed in the same cells
   use(demo);

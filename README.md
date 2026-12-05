@@ -68,6 +68,13 @@ that makes it; you fill that station's grid and press **Guess**. After each try,
 green (right item, right place), yellow (the recipe uses it, but somewhere else) or red (the
 recipe does not use it). You have six tries; **New Item** starts another round. Nothing is saved.
 
+### Pool: make it from a jumble
+
+The **Pool** tab beside Guess picks a random recipe and gives you 30 shuffled items to make it from:
+the recipe's ingredients hidden among other items. Fill the recipe's grid from the pool and press
+**Guess**. The slots light up as in Guess, and an item the recipe does not use at all is crossed out
+in the pool. You have five tries.
+
 ## Check changes
 
 Run these commands from the repository root with Node.js installed:

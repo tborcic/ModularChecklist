@@ -354,7 +354,9 @@ assert(!codesShown() && app().includes('id="item-pz2"'), "opening a card leaves 
 codesOn(false);
 
 // ---- header: only the everyday controls are always on screen
-const head = html.slice(html.indexOf("<header>"), html.indexOf("</header>"));
+// the header is built by the page, in this order, so it is read back from what was built
+const head = ["top-bar", "main-controls", "recipe-filter-bar", "checklist-checks"].map(id => el(id).innerHTML).join(" ") +
+  ' <div id="filter-panel"><div id="stats"></div>' + el("filter-controls").innerHTML + el("edit-bar").innerHTML;
 const panelAt = head.indexOf('id="filter-panel"'), menuAt = head.indexOf('class="menu-list"');
 assert(panelAt > 0 && menuAt > 0, "a filter panel and a menu exist");
 for (const part of ['id="search"', 'id="codes-view"', 'id="owned-only-filter"', 'id="hide-completed-filter"', 'id="show-spoilers"', "toggleInventoryPanel()"])
@@ -382,7 +384,8 @@ assert(packAt > editAt && packAt < panelAt, "the Pack menu follows the Edit butt
 for (const part of ["pack-file", "exportChecklist()", "startNewChecklist()", "backToExample()"])
   assert(head.indexOf(part, packAt) > packAt && head.indexOf(part, packAt) < panelAt && !head.slice(menuAt, packAt).includes(part + '"'), part + " is in the Pack menu");
 
-assert(head.indexOf('id="edit-bar"') > panelAt, "the edit bar is in the header, under the filters");
+const skeleton = html.slice(html.indexOf("<header>"), html.indexOf("</header>"));
+assert(skeleton.indexOf('id="edit-bar"') > skeleton.indexOf('id="filter-panel"'), "the edit bar is in the header, under the filters");
 assert(!html.slice(html.indexOf("</header>"), html.indexOf('<script id="data">')).includes('id="edit-bar"'), "and nowhere else");
 
 // ---- the pop-up is one sentence with Undo beside it

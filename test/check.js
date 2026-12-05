@@ -14,6 +14,16 @@ const block = id => {
 const stop = errors => { console.error("FAIL\n" + errors.join("\n")); process.exit(1); };
 for (const id of ["data", "pack", "app", "editor"]) new vm.Script(block(id)); // syntax
 
+// Every control is made by the `widget` makers in index.html. A bare <button>, <input>, <select> or
+// <textarea> anywhere else is a control that may not look or act like the rest.
+{
+  const made = html.indexOf("// ---- widget:"), end = html.indexOf("buildChrome();\n", made);
+  const first = html.slice(0, made).split("\n").length, last = html.slice(0, end).split("\n").length;
+  const bare = html.split("\n").map((line, n) => [n + 1, line])
+    .filter(([n, line]) => (n < first || n > last) && !/^\s*\/\//.test(line) && /<(button|input|select|textarea)\b/.test(line));
+  if (made < 0 || end < 0 || bare.length) stop(["Bare controls in index.html (use a `widget` maker, or add one):", ...bare.map(([n, line]) => "  " + n + ": " + line.trim().slice(0, 100))]);
+}
+
 const ctx = vm.createContext({ TextEncoder, TextDecoder, Blob, DecompressionStream });
 vm.runInContext(block("data"), ctx);
 vm.runInContext(block("pack"), ctx);
