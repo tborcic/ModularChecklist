@@ -266,6 +266,11 @@
     .mind-tree .optional-edge { stroke-dasharray:6 5 }
     .mind-node { position:absolute; width:154px; height:62px; padding:.45rem; line-height:1.2;
       border:1px solid var(--ink,var(--accent)); border-radius:1rem; background:var(--surface); color:var(--text); font-weight:650 }
+    .mind-ghost { position:absolute; width:154px; padding:.4rem .55rem; line-height:1.3; font-size:.8rem; color:var(--muted);
+      border:1px dashed var(--ink,var(--border)); border-radius:1rem; background:var(--surface) }
+    .mind-section .mind-ghost { width:312px; box-sizing:border-box; pointer-events:auto }
+    .mind-ghost small { display:block; font-size:.7rem; margin-bottom:.1rem }
+    .mind-ghost span { display:block; overflow-wrap:anywhere }
     .mind-root { position:absolute; top:12px; left:18px; margin:0; font-size:1.15rem }
     .mind-node small { display:block; font-size:.75rem; color:var(--muted); font-weight:400; margin-top:.2rem }
     .mind-node:hover { background:var(--surface-hover); border-color:var(--text) }
@@ -629,7 +634,7 @@
 
 <script id="data">
 // Bump this on each release; it is shown next to the title and saved in exports.
-const APP_VERSION = "0.49.2";
+const APP_VERSION = "0.49.5";
 
 // The checklist the page starts with when none is kept in this browser. It is null: the page starts
 // empty, and on a web host opens the example pack file (packs/conkers-bad-fur-day.zip). The tests
@@ -2780,31 +2785,39 @@ function mindOverviewGraph(groups) {
       reasons: prior ? [...prior.reasons,edge] : [edge]
     });
   }
-  const connections = [...links.values()].flatMap(pair => [...pair.values()]);
-  return {connections, levels:mindLevels(groups.map(g => g.key),connections.filter(e => e.entry))};
+  const all = [...links.values()].flatMap(pair => [...pair.values()]);
+  const levels = mindLevels(groups.map(g => g.key),all.filter(e => e.entry));
+  return {connections:tieMindConnections(all,levels), levels};
+}
+
+// A connection whose requirement is already met through an earlier section is tied to it. If A → B → C
+// are all required and A → C is too, A → C is not drawn: its reasons are listed on the connection that
+// reaches C last (B → C). "Any one of" links stay as they are, and so does any link back.
+function tieMindConnections(connections, levels) {
+  const forward = connections.filter(c => !c.optional && levels.get(c.to) > levels.get(c.from));
+  const path = (from, to, edges) => {
+    const reached = new Map([[from,[]]]), queue = [from];
+    for (let i=0; i<queue.length && !reached.has(to); i++) {
+      for (const edge of edges) {
+        if (edge.from === queue[i] && !reached.has(edge.to)) {
+          reached.set(edge.to,[...reached.get(queue[i]),edge]);
+          queue.push(edge.to);
+        }
+      }
+    }
+    return reached.get(to);
+  };
+  const dropped = new Set(forward.filter(c => path(c.from,c.to,forward.filter(e => e !== c))));
+  const kept = forward.filter(c => !dropped.has(c));
+  const tied = new Map();
+  for (const c of dropped) {
+    const last = path(c.from,c.to,kept).at(-1);
+    tied.set(last,[...(tied.get(last) || []),...c.reasons]);
+  }
+  return connections.filter(c => !dropped.has(c)).map(c => tied.has(c) ? {...c, reasons:[...c.reasons,...tied.get(c)]} : c);
 }
 
 let mindConnections = [];
-function mindDetourPath(x, y, out, lane, into, ty, tx) {
-  const points = [[x,y],[out,y],[out,lane],[into,lane],[into,ty],[tx,ty]]
-    .filter(([px,py],i,list) => !i || px !== list[i-1][0] || py !== list[i-1][1]);
-  let shape = `M ${x} ${y}`;
-  for (let i=1; i<points.length-1; i++) {
-    const [px,py] = points[i];
-    const [beforeX,beforeY] = points[i-1], [afterX,afterY] = points[i+1];
-    if (beforeX === afterX || beforeY === afterY) {
-      shape += ` L ${px} ${py}`;
-      continue;
-    }
-    // Keep each curve inside the clearance reserved by the router.
-    const radius = Math.min(8,Math.hypot(beforeX-px,beforeY-py)/2,Math.hypot(afterX-px,afterY-py)/2);
-    const startX = px+Math.sign(beforeX-px)*radius, startY = py+Math.sign(beforeY-py)*radius;
-    const endX = px+Math.sign(afterX-px)*radius, endY = py+Math.sign(afterY-py)*radius;
-    shape += ` L ${startX} ${startY} Q ${px} ${py} ${endX} ${endY}`;
-  }
-  return shape + ` L ${tx} ${ty}`;
-}
-
 function mindArrow(index, label, shape, style, marker, selected = false, startMarker = "") {
   return `<g class="mind-edge" role="button" tabindex="0" aria-label="${escHtml(label)}"
     aria-pressed="${selected}" data-edge="${index}" onclick="showMindConnection(this)"
@@ -2838,11 +2851,14 @@ function showMindConnection(arrow) {
   panel.hidden = false;
 }
 
-function placeMindCards(cards, levels, left, top, positions, area) {
+// A card that a link reaches from far away has a dashed box above it naming the sources (see
+// layoutMindSection). `ghosts` maps that card's id to its box, which goes in the same column.
+function placeMindCards(cards, levels, left, top, positions, area, ghosts = new Map()) {
   const columns = new Map();
   for (const card of cards) {
     const level = levels.get(card.id.slice(5));
     if (!columns.has(level)) columns.set(level, []);
+    if (ghosts.has(card.id.slice(5))) columns.get(level).push(ghosts.get(card.id.slice(5)));
     columns.get(level).push(card);
   }
   let right = left, bottom = top;
@@ -2852,7 +2868,8 @@ function placeMindCards(cards, levels, left, top, positions, area) {
     for (const card of column) {
       card.style.left = x+"px";
       card.style.top = y+"px";
-      positions.set(card.id.slice(5), {x, y, w:card.offsetWidth, h:card.offsetHeight, level, area});
+      const key = card.dataset.ghost ? "ghost:"+card.dataset.ghost : card.id.slice(5);
+      positions.set(key, {x, y, w:card.offsetWidth, h:card.offsetHeight, level, area});
       y += card.offsetHeight+20;
       right = Math.max(right,x+card.offsetWidth+18);
     }
@@ -2861,7 +2878,7 @@ function placeMindCards(cards, levels, left, top, positions, area) {
   return {right,bottom};
 }
 
-function placeMindAreas(areas, edges, top, positions) {
+function placeMindAreas(areas, edges, top, positions, ghosts) {
   const allCards = new Map();
   for (const card of ITEMS) {
     if (!allCards.has(card.area)) allCards.set(card.area,[]);
@@ -2877,7 +2894,7 @@ function placeMindAreas(areas, edges, top, positions) {
     area.style.width = "388px";
     const local = new Map();
     const heading = area.querySelector(".mind-area-heading");
-    const bounds = placeMindCards(cards,localLevels,52,heading.offsetHeight+26,local,name);
+    const bounds = placeMindCards(cards,localLevels,52,heading.offsetHeight+26,local,name,ghosts);
     area.style.width = bounds.right+2+"px";
     area.style.height = bounds.bottom+2+"px";
     const level = levels.get(name) || 0;
@@ -2901,58 +2918,50 @@ function placeMindAreas(areas, edges, top, positions) {
   return {right,bottom};
 }
 
-// Pick a horizontal lane close to the endpoints. Cards outside this link's
-// span should not make it drop to the bottom of the map.
-function nearbyMindLane(outX, inX, fromY, toY, obstacles, used, floor) {
-  const left = Math.min(outX,inX), right = Math.max(outX,inX);
-  const crossing = obstacles.filter(box => box.x-8 <= right && box.x+box.w+8 >= left);
-  const candidates = new Set([fromY,toY,(fromY+toY)/2,floor]);
-  for (const box of crossing) {
-    candidates.add(box.y-12);
-    candidates.add(box.y+box.h+12);
-  }
-  const shared = used.filter(lane => lane.left < right && lane.right > left);
-  for (const {y} of shared) {
-    candidates.add(y-9);
-    candidates.add(y+9);
-  }
-  const verticalBlocked = (x, y1, y2, box) => x > box.x-8 && x < box.x+box.w+8 &&
-    Math.min(y1,y2) < box.y+box.h+8 && Math.max(y1,y2) > box.y-8;
-  let choice = null, best = Infinity;
-  for (const y of candidates) {
-    if (y < floor || crossing.some(box =>
-      (y > box.y-8 && y < box.y+box.h+8) ||
-      verticalBlocked(outX,fromY,y,box) || verticalBlocked(inX,y,toY,box))) continue;
-    const overlaps = shared.filter(lane => Math.abs(lane.y-y) < 7).length;
-    const travel = Math.abs(y-fromY)+Math.abs(y-toY);
-    const score = travel+overlaps*24+Math.abs(y-(fromY+toY)/2)*.01;
-    if (score < best) { choice = y; best = score; }
-  }
-  return choice;
-}
-
 function layoutMindSection(section) {
   const cards = [...section.querySelectorAll(".item")];
   const heading = section.querySelector(".section-title");
   const areas = [...section.querySelectorAll(".mind-area")];
   const {edges, levels} = mindGraph(cards.map(card => card.id.slice(5)),section.hasAttribute("data-bridge-completed"));
-  const top = heading.offsetHeight + 40, positions = new Map();
-  const {right,bottom} = areas.length ? placeMindAreas(areas,edges,top,positions) :
-    placeMindCards(cards,levels,18,top,positions);
-  const obstacles = [...positions.values()];
-  for (const area of areas) {
-    const label = area.querySelector(".mind-area-heading");
-    obstacles.push({x:area.offsetLeft+area.clientLeft+label.offsetLeft,y:area.offsetTop+area.clientTop+label.offsetTop,
-      w:label.offsetWidth,h:label.offsetHeight});
+  const top = heading.offsetHeight + 40;
+  section.querySelectorAll(".mind-ghost").forEach(box => box.remove());
+  const place = (ghosts, positions) => areas.length ? placeMindAreas(areas,edges,top,positions,ghosts) :
+    placeMindCards(cards,levels,18,top,positions,undefined,ghosts);
+  // First placement without boxes tells which links are not between neighbours. Each target of such links
+  // gets a dashed box above it that names the sources again, instead of a line across the map.
+  let positions = new Map(), ghosts = new Map();
+  place(ghosts,positions);
+  const isFar = ({from,to,completed}) => {
+    if (completed) return false;
+    const source = positions.get(from), target = positions.get(to), x = source.x+source.w, tx = target.x-3;
+    return source.area === target.area ? target.level-source.level !== 1 : !(tx-x >= 30 && tx-x < 155);
+  };
+  const far = edges.filter(isFar), near = edges.filter(edge => !far.includes(edge));
+  const fetched = new Map();
+  for (const edge of far) fetched.set(edge.to,[...(fetched.get(edge.to) || []),edge]);
+  for (const [to,list] of fetched) {
+    const names = [...new Set(list.map(edge => ITEM_BY_ID[edge.from].title))];
+    const box = document.createElement("div");
+    box.className = "mind-ghost";
+    box.dataset.ghost = to;
+    box.setAttribute("role","group");
+    box.setAttribute("aria-label","Also needs: "+names.join(", "));
+    box.innerHTML = `<small>Also needs</small>${names.slice(0,4).map(name => `<span>${escHtml(name)}</span>`).join("")}` +
+      (names.length > 4 ? `<span>+${names.length-4} more (click the arrow)</span>` : "");
+    (areas.length ? cards.find(card => card.id === "item-"+to).closest(".mind-area") : section).append(box);
+    ghosts.set(to,box);
   }
-  const usedLanes = [];
-  let routeBottom = bottom;
+  positions = new Map();
+  const {right,bottom} = place(ghosts,positions);
   const selected = section.querySelector('.mind-edge[aria-pressed="true"]')?.dataset.edge;
-  mindConnections = edges.map(edge => ({
+  mindConnections = [...near.map(edge => ({
     label: (edge.completed ? "Completed prerequisites" : ITEM_BY_ID[edge.from].title) + " → " + ITEM_BY_ID[edge.to].title,
     reasons:edge.reasons || [edge]
-  }));
-  const paths = edges.map(({from,to,optional,completed}, index) => {
+  })),...[...fetched].map(([to,list]) => ({
+    label: ITEM_BY_ID[to].title+" ← "+[...new Set(list.map(edge => ITEM_BY_ID[edge.from].title))].join(", "),
+    reasons:list.flatMap(edge => edge.reasons || [edge])
+  }))];
+  const paths = [...near.map(({from,to,optional,completed}, index) => {
     const source = positions.get(from), target = positions.get(to);
     const tx = target.x-3, ty = target.y+target.h/2;
     const label = mindConnections[index].label, isSelected = String(index) === selected;
@@ -2963,19 +2972,16 @@ function layoutMindSection(section) {
     }
     const x = source.x+source.w, y = source.y+source.h/2;
     const bridge = (x+tx)/2;
-    let d = `M ${x} ${y} C ${bridge} ${y}, ${bridge} ${ty}, ${tx-15} ${ty} H ${tx}`;
-    const adjacent = source.area === target.area ? target.level-source.level === 1 : tx-x >= 30 && tx-x < 155;
-    if (!adjacent) {
-      const out = x+15, into = tx-24;
-      const lane = nearbyMindLane(out,into,y,ty,obstacles,usedLanes,top-16) ?? routeBottom+9;
-      usedLanes.push({left:Math.min(out,into),right:Math.max(out,into),y:lane});
-      routeBottom = Math.max(routeBottom,lane);
-      d = mindDetourPath(x,y,out,lane,into,ty,tx);
-    }
+    const d = `M ${x} ${y} C ${bridge} ${y}, ${bridge} ${ty}, ${tx-15} ${ty} H ${tx}`;
     return mindArrow(index,label,d,optional ? "optional-edge" : "required-edge","mind-arrow",isSelected);
-  });
+  }),...[...fetched].map(([to,list], i) => {
+    const index = near.length+i, box = positions.get("ghost:"+to), target = positions.get(to);
+    const x = box.x+28;
+    return mindArrow(index,mindConnections[index].label,`M ${x} ${box.y+box.h} V ${target.y-3}`,
+      list.every(edge => edge.optional) ? "optional-edge" : "required-edge","mind-arrow",String(index) === selected);
+  })];
   section.style.width = Math.max(280,right)+"px";
-  section.style.height = routeBottom+12+"px";
+  section.style.height = bottom+12+"px";
   const marker = (id,color) => `<marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 8 4 L 0 8 Z" fill="var(--${color})" stroke="none"/></marker>`;
   section.querySelector("svg").innerHTML = `<defs>${marker("mind-arrow","accent")}${marker("mind-done-arrow","green")}
     <marker id="mind-done-start" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="8" markerHeight="8">
@@ -3144,42 +3150,63 @@ function cardLayout(sections, groups) {
   if (index >= 0) return mindCardCanvas(sections[index],true);
   if (mindFocus !== null) { mindFocus = null; mindZoom = 0; mindOverviewCamera = null; }
   const {connections,levels} = mindOverviewGraph(groups);
+  const names = new Map(groups.map(group => [group.key,group.name]));
+  // A link that skips columns or goes back is not drawn across the map. Its sources are named again in a
+  // box just before the section that needs them, joined to it by a short arrow.
+  const near = connections.filter(c => levels.get(c.to)-levels.get(c.from) === 1);
+  const fetched = new Map();
+  for (const c of connections) if (!near.includes(c)) fetched.set(c.to,[...(fetched.get(c.to) || []),c]);
+  const lead = [...fetched.keys()].some(key => levels.get(key) === 0) ? 1 : 0;
   const positions = new Map(), rows = new Map();
   const nodeWidth = 154, nodeHeight = 62;
   const nodes = groups.map(group => {
     const col = levels.get(group.key), row = rows.get(col) || 0;
     rows.set(col,row+1);
-    const x = 18+col*206, y = 52+row*88;
+    const x = 18+(col+lead)*206, y = 52+row*88;
     positions.set(group.key,{x,y});
     const color = isColor(group.color) ? NAMED_COLORS[group.color] || group.color : "var(--accent)";
     const count = group.cards.length;
     return widget.button(`<span>${escHtml(group.name)}</span><small>${count} ${count === 1 ? "card" : "cards"}</small>`, "focusMindGroup(this.dataset.key,this)",
       { kind: "none", class: "mind-node", title: group.name, data: { key: group.key }, attrs: `style="left:${x}px;top:${y}px;--ink:${color}"` });
   });
-  const width = Math.max(310,...[...positions.values()].map(p => p.x+nodeWidth+18));
-  const bottom = Math.max(138,...[...positions.values()].map(p => p.y+nodeHeight+12));
-  let bypass = 0;
-  const names = new Map(groups.map(group => [group.key,group.name]));
-  mindConnections = connections.map(({from,to,reasons}) => ({label:names.get(from)+" → "+names.get(to),reasons}));
-  const arrows = connections.map(({from,to,optional,entry}, index) => {
-    const source = positions.get(from), target = positions.get(to);
-    const x = source.x+nodeWidth, y = source.y+nodeHeight/2;
-    const tx = target.x-3, ty = target.y+nodeHeight/2;
+  // the boxes stack under the sections of the column before the one they lead to
+  const free = new Map([...rows].map(([col,count]) => [col,52+count*88]));
+  const ghostLinks = [];
+  const ghosts = [...fetched].map(([to,list]) => {
+    const sources = [...new Set(list.map(c => c.from))].sort((a,b) => levels.get(a)-levels.get(b));
+    const col = levels.get(to)-1, h = 28+sources.length*17;
+    const x = 18+(col+lead)*206, y = free.get(col) ?? 52;
+    free.set(col,y+h+14);
+    const color = groups.find(g => g.key === to)?.color;
+    ghostLinks.push({ x, y, h, to, optional: list.every(c => c.optional), entry: list.some(c => c.entry),
+      label: names.get(to)+" ← "+sources.map(key => names.get(key)).join(", "), reasons: list.flatMap(c => c.reasons) });
+    return `<div class="mind-ghost" role="group" aria-label="${escHtml("Also needs: "+sources.map(key => names.get(key)).join(", "))}"
+      style="left:${x}px;top:${y}px;height:${h}px;--ink:${isColor(color) ? NAMED_COLORS[color] || color : "var(--accent)"}"><small>Also needs</small>${
+      sources.map(key => `<span>${escHtml(names.get(key))}</span>`).join("")}</div>`;
+  });
+  const width = Math.max(310,...[...positions.values()].map(p => p.x+nodeWidth+18),...ghostLinks.map(g => g.x+nodeWidth+18));
+  const bottom = Math.max(138,...[...positions.values()].map(p => p.y+nodeHeight+12),...ghostLinks.map(g => g.y+g.h+12));
+  mindConnections = [...near.map(({from,to,reasons}) => ({label:names.get(from)+" → "+names.get(to),reasons})),
+    ...ghostLinks.map(({label,reasons}) => ({label,reasons}))];
+  const joined = (x, y, tx, ty, optional, entry, index) => {
     const bridge = (x+tx)/2;
-    let d = `M ${x} ${y} C ${bridge} ${y}, ${bridge} ${ty}, ${tx-15} ${ty} H ${tx}`;
-    if (levels.get(to)-levels.get(from) !== 1) {
-      const lane = bottom+(++bypass)*10;
-      d = mindDetourPath(x,y,x+12,lane,tx-24,ty,tx);
-    }
+    const d = `M ${x} ${y} C ${bridge} ${y}, ${bridge} ${ty}, ${tx-15} ${ty} H ${tx}`;
     const style = "branch-edge"+(optional ? " optional-edge" : "")+(entry ? "" : " later-edge");
     return mindArrow(index,mindConnections[index].label,d,style,"mind-overview-arrow");
-  });
-  const height = bottom+bypass*10+12;
+  };
+  const arrows = [...near.map(({from,to,optional,entry}, index) => {
+    const source = positions.get(from), target = positions.get(to);
+    return joined(source.x+nodeWidth,source.y+nodeHeight/2,target.x-3,target.y+nodeHeight/2,optional,entry,index);
+  }), ...ghostLinks.map(({x,y,h,to,optional,entry}, i) => {
+    const target = positions.get(to);
+    return joined(x+nodeWidth,y+h/2,target.x-3,target.y+nodeHeight/2,optional,entry,near.length+i);
+  })];
+  const height = bottom+12;
   return mindFrame(`<div class="mind-tree" style="width:${width}px;height:${height}px">
     <svg role="group" aria-label="Section connections"><defs><marker id="mind-overview-arrow" viewBox="0 0 8 8" refX="7" refY="4"
       markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 8 4 L 0 8 Z" fill="var(--accent)"/></marker></defs>
       ${arrows.join("")}</svg>
-    <h2 class="mind-root">${widget.button(escHtml(CONFIG.game), "returnToCards(true)", { kind: "none", class: "cards-home", id: "mind-overview", title: "Back to Cards" })}</h2>${nodes.join("")}</div>`,false);
+    <h2 class="mind-root">${widget.button(escHtml(CONFIG.game), "returnToCards(true)", { kind: "none", class: "cards-home", id: "mind-overview", title: "Back to Cards" })}</h2>${nodes.join("")}${ghosts.join("")}</div>`,false);
 }
 
 function renderChecklist(f) {

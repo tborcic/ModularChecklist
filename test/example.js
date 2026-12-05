@@ -51,12 +51,37 @@ module.exports = async function (pageBlock) {
       join: ["Bats Tower", "Sloprano"].every(area =>
         connections.some(e => e.from === area && e.to === "Uga Buga" && e.entry)),
       hasArrows: (mindView = true, cardLayout([],groups.map(g => ({ ...g,name:g.key })))).includes('class="edge-line branch-edge"'),
-      cashReason: connections.find(e => e.from === "Windy" && e.to === "Uga Buga")?.reasons
-        .some(e => e.from === "c1" && e.to === "m25" && e.requirements.includes("g_cash_c1"))
+      // a link whose requirement is met through an earlier section is tied to that one, not drawn twice
+      cashReason: connections.filter(e => e.to === "Uga Buga").flatMap(e => e.reasons)
+        .some(e => e.from === "c1" && e.to === "m25" && e.requirements.includes("g_cash_c1")),
+      tied: !connections.some(c => !c.optional && levels.get(c.to) > levels.get(c.from) &&
+        connections.some(a => a !== c && !a.optional && a.from === c.from && levels.get(a.to) < levels.get(c.to) &&
+          connections.some(b => b !== c && !b.optional && b.from === a.to && b.to === c.to)))
     };
   })()`);
   assert(fork.parallel && fork.entry && fork.join && fork.hasArrows, "the mountain and fish routes open in parallel and meet in Uga Buga");
-  assert(fork.cashReason, "the Windy to Uga Buga connection explains the cash requirement");
+  assert(fork.cashReason, "the connections into Uga Buga explain the cash requirement");
+  assert(fork.tied, "a connection already met through an earlier section is not drawn again");
+
+  // an overview link that goes back or skips ahead is not drawn across the map: the box before its target
+  // names the sources again
+  const loop = inPage(`(() => {
+    const real = mindOverviewGraph;
+    mindOverviewGraph = () => ({ levels: new Map([["A",0],["B",1],["C",2]]), connections: [
+      { from:"A", to:"B", optional:false, entry:true, reasons:[] },
+      { from:"B", to:"C", optional:false, entry:true, reasons:[] },
+      { from:"C", to:"A", optional:false, entry:false, reasons:[] },
+      { from:"A", to:"C", optional:true, entry:false, reasons:[] }] });
+    const was = [mindView, mindFocus];
+    mindView = true; mindFocus = null;
+    const html = cardLayout([], ["A","B","C"].map(key => ({ key, name:key, cards:[] })));
+    [mindView, mindFocus] = was;
+    mindOverviewGraph = real;
+    return html;
+  })()`);
+  assert.strictEqual((loop.match(/class="mind-ghost"/g) || []).length, 2, "one box for each section that has a link back or ahead");
+  assert(loop.includes('aria-label="Also needs: C"') && loop.includes('aria-label="Also needs: A"'), "the boxes name the sections");
+  assert(!/ Q /.test(loop) && loop.includes('left:18px'), "no line loops around the map, and a box before the first column has room");
 
   // served from a web host: a visitor with nothing kept gets the example, and it is not kept as theirs
   const web = open({ web: true });

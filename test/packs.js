@@ -42,9 +42,6 @@ module.exports = async function ({ ctx, el, store, call, T, E, run, html }) {
   assert.deepStrictEqual(hiddenLinks.bridged, [{from:"k1",to:"t1",via:["pz1"],optional:false}]);
   assert.equal(hiddenLinks.completed[0].completed, true);
   assert.equal(hiddenLinks.completed[0].reasons[0].from, "pz1");
-  assert.equal(call(`nearbyMindLane(115,485,100,140,[
-    {x:200,y:60,w:200,h:80}, {x:600,y:40,w:100,h:700}
-  ],[],40)`), 152, "a tall card outside the link does not send its lane down");
   assert.equal(app().match(/all-cards-title"><span>All Cards<\/span><span class="section-count">([^<]+)/)?.[1],
     el("total-count").textContent, "the map and header show the same completion count");
   el("search").value = "no cards match this query";
