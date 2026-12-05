@@ -5,13 +5,14 @@ graphify-out/
 .claude/skills/graphify/
 
 # Keep local notes, workflows and guide-saving tools out of the public repo
-/docs/
+/docs/*
 /local-packs/
 superpowers/
 .superpowers/
 save_pages.py
 *.md
 !/README.md
+!/docs/how-it-works.md
 
 # Python bytecode from the importer
 __pycache__/
